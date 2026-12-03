@@ -16,6 +16,19 @@ services:
       timeout: 3s
       retries: 15
 
+  redis:
+    # Valkey is the open-source fork of Redis that ElastiCache runs: same commands, same protocol.
+    image: valkey/valkey:8.1-alpine
+    # BullMQ breaks if Redis drops keys to free memory; set it explicitly so local matches AWS.
+    command: ['valkey-server', '--maxmemory-policy', 'noeviction']
+    ports:
+      - '6379:6379'
+    healthcheck:
+      test: ['CMD', 'valkey-cli', 'ping']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
     # The production image. Starts only with: docker compose --profile app up
   app:
     profiles: ['app']
@@ -23,11 +36,15 @@ services:
     environment:
       PORT: '3000'
       DATABASE_URL: postgres://postgres:postgres@db:5432/mock_interview?sslmode=disable
+      REDIS_URL: redis://redis:6379
     ports:
       - '3000:3000'
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+
     healthcheck:
       test:
         - CMD
@@ -37,7 +54,6 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-
 
 volumes:
   pgdata:

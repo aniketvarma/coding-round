@@ -9,6 +9,10 @@ export const envSchema = z.object({
     protocol: /^postgres(ql)?$/,
     error: 'Must be a postgres:// or postgresql:// URL.',
   }),
+  REDIS_URL: z.url({
+    protocol: /^rediss?$/,
+    error: 'Must be a redis:// or rediss:// URL.',
+  }),
   CORS_ORIGINS: z
     .string()
     .default('http://localhost:5173')
