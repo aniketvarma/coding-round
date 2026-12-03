@@ -5,7 +5,6 @@ import type { Env } from '../config/env.schema.js';
 
 @Module({
   imports: [
-    
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({

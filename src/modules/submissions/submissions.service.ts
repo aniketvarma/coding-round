@@ -1,4 +1,6 @@
 import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import type { Queue } from 'bullmq';
+import { InjectQueue } from '@nestjs/bullmq';
 import { ProblemsService } from '../problems/index.js';
 import { SubmissionsRepository } from './submissions.repository.js';
 import type {
@@ -6,11 +8,19 @@ import type {
   SubmissionStatus,
 } from './submissions.dto.js';
 
+import {
+  JUDGE_JOB,
+  JudgeJobData,
+  SUBMISSIONS_QUEUE,
+} from './submissions.queue.js';
+
 @Injectable()
 export class SubmissionsService {
   constructor(
     private readonly problemsService: ProblemsService,
     private readonly submissionsRepository: SubmissionsRepository,
+    @InjectQueue(SUBMISSIONS_QUEUE)
+    private readonly submissionsQueue: Queue<JudgeJobData>,
   ) {}
 
   async create(
@@ -27,10 +37,19 @@ export class SubmissionsService {
       );
     }
 
-    return this.submissionsRepository.create({
+    const submission = await this.submissionsRepository.create({
       problemId,
       language: request.language,
       code: request.code,
     });
+    // After the INSERT, so the worker never picks up a job whose row doesn't exist yet.
+    await this.submissionsQueue.add(
+      JUDGE_JOB,
+      { submissionId: submission.id },
+      // Adding the same submission twice is ignored while its job is still in Redis.
+      { jobId: submission.id },
+    );
+
+    return submission;
   }
 }
