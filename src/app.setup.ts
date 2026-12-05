@@ -17,7 +17,12 @@ export function configureApp(app: INestApplication): void {
         : { directives: { upgradeInsecureRequests: null } },
     }),
   );
-  app.enableCors({ origin: config.get('CORS_ORIGINS', { infer: true }) });
+  app.enableCors({
+    origin: config.get('CORS_ORIGINS', { infer: true }),
+
+    // Browsers show cross-origin JavaScript only a few safelisted response headers; others must be listed here.
+    exposedHeaders: ['Location'],
+  });
 
   if (!isProduction) {
     const document = SwaggerModule.createDocument(

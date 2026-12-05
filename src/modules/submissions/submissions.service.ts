@@ -1,4 +1,8 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Injectable,
+  UnprocessableEntityException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
 import { ProblemsService } from '../problems/index.js';
@@ -7,6 +11,7 @@ import type {
   CreateSubmissionRequest,
   SubmissionStatus,
 } from './submissions.dto.js';
+import { SubmissionDetail } from './submissions.dto.js';
 
 import {
   JUDGE_JOB,
@@ -49,6 +54,16 @@ export class SubmissionsService {
       // Adding the same submission twice is ignored while its job is still in Redis.
       { jobId: submission.id },
     );
+
+    return submission;
+  }
+
+  async getById(id: string): Promise<SubmissionDetail> {
+    const submission = await this.submissionsRepository.findById(id);
+
+    if (!submission) {
+      throw new NotFoundException(`Submission '${id}' was not found`);
+    }
 
     return submission;
   }

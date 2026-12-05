@@ -33,6 +33,22 @@ const verdictSchema = z.enum([
   'time_limit_exceeded',
 ]);
 
+// Polling needs only where the submission is and, once judged, how it went.
+export const submissionDetailSchema = z.object({
+  id: z.uuid(),
+  status: submissionStatusSchema,
+  verdict: verdictSchema.nullable(),
+  passedCount: z.int().nullable(),
+  totalCount: z.int().nullable(),
+  errorMessage: z.string().nullable(),
+});
+
+export const submissionResponseSchema = z.object({
+  data: submissionDetailSchema,
+});
+
+export const submissionIdSchema = z.uuid('Must be a UUID.');
+
 export type Verdict = z.infer<typeof verdictSchema>;
 
 export type CreateSubmissionRequest = z.infer<
@@ -42,3 +58,6 @@ export type CreateSubmissionResponse = z.infer<
   typeof createSubmissionResponseSchema
 >;
 export type SubmissionStatus = z.infer<typeof submissionStatusSchema>;
+
+export type SubmissionDetail = z.infer<typeof submissionDetailSchema>;
+export type SubmissionResponse = z.infer<typeof submissionResponseSchema>;

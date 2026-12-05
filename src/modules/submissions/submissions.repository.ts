@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE, type Database } from '../../platform/database/database.js';
 import type { Language } from '../problems/index.js';
-import type { SubmissionStatus } from './submissions.dto.js';
+import type { SubmissionDetail, SubmissionStatus } from './submissions.dto.js';
 import type { RunResult } from './code-runner/code-runner.js';
 
 @Injectable()
@@ -56,5 +56,17 @@ export class SubmissionsRepository {
       SET status = 'failed', updated_at = now()
       WHERE id = ${id}::uuid AND status IN ('queued', 'running')
     `;
+  }
+
+  async findById(id: string): Promise<SubmissionDetail | undefined> {
+    const [submission] = await this.sql<SubmissionDetail[]>`
+    SELECT id, status, verdict,
+           passed_count AS "passedCount",
+           total_count AS "totalCount",
+           error_message AS "errorMessage"
+    FROM submissions
+    WHERE id = ${id}::uuid
+  `;
+    return submission;
   }
 }
