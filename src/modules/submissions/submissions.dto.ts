@@ -25,6 +25,16 @@ export const createSubmissionResponseSchema = z.object({
   }),
 });
 
+// Must list the same values as the verdict enum in the create_submissions migration.
+const verdictSchema = z.enum([
+  'accepted',
+  'wrong_answer',
+  'runtime_error',
+  'time_limit_exceeded',
+]);
+
+export type Verdict = z.infer<typeof verdictSchema>;
+
 export type CreateSubmissionRequest = z.infer<
   typeof createSubmissionRequestSchema
 >;

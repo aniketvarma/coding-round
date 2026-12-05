@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE, type Database } from '../../platform/database/database.js';
 import type { Language } from '../problems/index.js';
 import type { SubmissionStatus } from './submissions.dto.js';
+import type { RunResult } from './code-runner/code-runner.js';
 
 @Injectable()
 export class SubmissionsRepository {
@@ -20,5 +21,40 @@ export class SubmissionsRepository {
         RETURNING id, status
    `;
     return created;
+  }
+
+  // Takes 'running' too, so a retry or a crashed worker's job can pick the row up again.
+  async markRunning(
+    id: string,
+  ): Promise<{ language: Language; code: string } | undefined> {
+    const [submission] = await this.sql<{ language: Language; code: string }[]>`
+      UPDATE submissions
+      SET status = 'running', updated_at = now()
+      WHERE id = ${id}::uuid AND status IN ('queued', 'running')
+      RETURNING language, code
+    `;
+    return submission;
+  }
+
+  // Only a running row takes a result, so a duplicate run can't overwrite a finished one.
+  async markCompleted(id: string, result: RunResult): Promise<void> {
+    await this.sql`
+      UPDATE submissions
+      SET status = 'completed',
+          verdict = ${result.verdict}::verdict,
+          passed_count = ${result.passedCount},
+          total_count = ${result.totalCount},
+          error_message = ${result.errorMessage},
+          updated_at = now()
+      WHERE id = ${id}::uuid AND status = 'running'
+    `;
+  }
+
+  async markFailed(id: string): Promise<void> {
+    await this.sql`
+      UPDATE submissions
+      SET status = 'failed', updated_at = now()
+      WHERE id = ${id}::uuid AND status IN ('queued', 'running')
+    `;
   }
 }

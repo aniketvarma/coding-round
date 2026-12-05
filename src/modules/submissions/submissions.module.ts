@@ -5,6 +5,9 @@ import { SubmissionsRepository } from './submissions.repository.js';
 import { SubmissionsService } from './submissions.service.js';
 import { BullModule } from '@nestjs/bullmq';
 import { SUBMISSIONS_QUEUE } from './submissions.queue.js';
+import { SubmissionsProcessor } from './submissions.processor.js';
+import { FakeCodeRunner } from './code-runner/fake-code-runner.js';
+import { CODE_RUNNER } from './code-runner/code-runner.js';
 
 @Module({
   imports: [
@@ -23,6 +26,11 @@ import { SUBMISSIONS_QUEUE } from './submissions.queue.js';
     }),
   ],
   controllers: [SubmissionsController],
-  providers: [SubmissionsService, SubmissionsRepository],
+  providers: [
+    SubmissionsService,
+    SubmissionsRepository,
+    SubmissionsProcessor,
+    { provide: CODE_RUNNER, useClass: FakeCodeRunner },
+  ],
 })
 export class SubmissionsModule {}
