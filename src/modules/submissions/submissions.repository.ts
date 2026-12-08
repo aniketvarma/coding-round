@@ -26,12 +26,16 @@ export class SubmissionsRepository {
   // Takes 'running' too, so a retry or a crashed worker's job can pick the row up again.
   async markRunning(
     id: string,
-  ): Promise<{ language: Language; code: string } | undefined> {
-    const [submission] = await this.sql<{ language: Language; code: string }[]>`
+  ): Promise<
+    { problemId: number; language: Language; code: string } | undefined
+  > {
+    const [submission] = await this.sql<
+      { problemId: number; language: Language; code: string }[]
+    >`
       UPDATE submissions
       SET status = 'running', updated_at = now()
       WHERE id = ${id}::uuid AND status IN ('queued', 'running')
-      RETURNING language, code
+      RETURNING problem_id AS "problemId", language, code
     `;
     return submission;
   }

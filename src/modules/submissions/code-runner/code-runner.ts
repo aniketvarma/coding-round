@@ -1,12 +1,16 @@
-import type { Language } from '../../problems/index.js';
+import type { JudgeSpec, Language } from '../../problems/index.js';
 import type { Verdict } from '../submissions.dto.js';
 
 // Interfaces vanish at runtime, so Nest needs a real value as the injection key, like DATABASE.
 export const CODE_RUNNER = Symbol('CODE_RUNNER');
 
 export type RunRequest = {
+  // Also the provider's Idempotency-Key, so a retried job never runs, or counts, the same tests twice.
+  submissionId: string;
   language: Language;
   code: string;
+  functionName: JudgeSpec['functionName'];
+  tests: JudgeSpec['tests'];
 };
 
 export type RunResult = {
@@ -20,3 +24,12 @@ export type RunResult = {
 export interface CodeRunner {
   run(request: RunRequest): Promise<RunResult>;
 }
+// The provider is over a limit that clears by itself; run again after retryAfterMs without using up a retry.
+export class RunnerRateLimitedError extends Error {
+  constructor(readonly retryAfterMs: number) {
+    super(`Rate limited; retry in ${retryAfterMs} ms`);
+  }
+}
+
+// Retrying can't help (bad request, bad key, quota used up), so the submission fails now.
+export class RunnerRejectedError extends Error {}

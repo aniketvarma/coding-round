@@ -1,7 +1,25 @@
-import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
+import {
+  InjectQueue,
+  OnWorkerEvent,
+  Processor,
+  WorkerHost,
+} from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
-import type { Job } from 'bullmq';
-import { CODE_RUNNER, type CodeRunner } from './code-runner/code-runner.js';
+import {
+  type Job,
+  type Queue,
+  RateLimitError,
+  UnrecoverableError,
+} from 'bullmq';
+import { ProblemsService } from '../problems/index.js';
+import {
+  CODE_RUNNER,
+  type CodeRunner,
+  type RunRequest,
+  type RunResult,
+  RunnerRateLimitedError,
+  RunnerRejectedError,
+} from './code-runner/code-runner.js';
 import { type JudgeJobData, SUBMISSIONS_QUEUE } from './submissions.queue.js';
 import { SubmissionsRepository } from './submissions.repository.js';
 
@@ -12,7 +30,10 @@ export class SubmissionsProcessor extends WorkerHost {
 
   constructor(
     private readonly submissionsRepository: SubmissionsRepository,
+    private readonly problemsService: ProblemsService,
     @Inject(CODE_RUNNER) private readonly codeRunner: CodeRunner,
+    @InjectQueue(SUBMISSIONS_QUEUE)
+    private readonly submissionsQueue: Queue<JudgeJobData>,
   ) {
     super();
   }
@@ -27,8 +48,39 @@ export class SubmissionsProcessor extends WorkerHost {
       return;
     }
 
-    const result = await this.codeRunner.run(submission);
+    const spec = await this.problemsService.findJudgeSpec(submission.problemId);
+    // Retrying can't add test cases, so fail now instead of three times.
+    if (!spec || spec.tests.length === 0) {
+      throw new UnrecoverableError(
+        `Problem ${submission.problemId} has no test cases.`,
+      );
+    }
+
+    const result = await this.runCode({
+      submissionId,
+      language: submission.language,
+      code: submission.code,
+      functionName: spec.functionName,
+      tests: spec.tests,
+    });
     await this.submissionsRepository.markCompleted(submissionId, result);
+  }
+
+  // Turns the runner's errors into BullMQ's: wait out a rate limit without using up a retry, and never retry a rejection.
+  private async runCode(request: RunRequest): Promise<RunResult> {
+    try {
+      return await this.codeRunner.run(request);
+    } catch (error) {
+      if (error instanceof RunnerRateLimitedError) {
+        // The provider's limit is per account, so the whole queue waits; this job goes back to waiting.
+        await this.submissionsQueue.rateLimit(error.retryAfterMs);
+        throw new RateLimitError();
+      }
+      if (error instanceof RunnerRejectedError) {
+        throw new UnrecoverableError(error.message);
+      }
+      throw error;
+    }
   }
 
   // BullMQ emits this after every failed attempt; finishedOn is set only once it has given up.

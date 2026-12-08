@@ -6,8 +6,11 @@ import { SubmissionsService } from './submissions.service.js';
 import { BullModule } from '@nestjs/bullmq';
 import { SUBMISSIONS_QUEUE } from './submissions.queue.js';
 import { SubmissionsProcessor } from './submissions.processor.js';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../../platform/config/env.schema.js';
 import { FakeCodeRunner } from './code-runner/fake-code-runner.js';
-import { CODE_RUNNER } from './code-runner/code-runner.js';
+import { CODE_RUNNER, type CodeRunner } from './code-runner/code-runner.js';
+import { OnlineCompilerRunner } from './code-runner/online-compiler-runner.js';
 
 @Module({
   imports: [
@@ -30,7 +33,15 @@ import { CODE_RUNNER } from './code-runner/code-runner.js';
     SubmissionsService,
     SubmissionsRepository,
     SubmissionsProcessor,
-    { provide: CODE_RUNNER, useClass: FakeCodeRunner },
+    {
+      provide: CODE_RUNNER,
+      inject: [ConfigService],
+      // Chosen once at boot from CODE_RUNNER; the processor only ever sees the CodeRunner interface.
+      useFactory: (config: ConfigService<Env, true>): CodeRunner =>
+        config.get('CODE_RUNNER', { infer: true }) === 'onlinecompiler'
+          ? new OnlineCompilerRunner(config)
+          : new FakeCodeRunner(),
+    },
   ],
 })
 export class SubmissionsModule {}
