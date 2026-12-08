@@ -3,6 +3,7 @@ import { envSchema } from './env.schema.js';
 const validEnv = {
   DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/mock_interview',
   REDIS_URL: 'redis://localhost:6379',
+  CODE_RUNNER: 'fake',
 };
 
 function failingPaths(input: Record<string, string>): string[] {
@@ -39,6 +40,23 @@ describe('envSchema', () => {
         failingPaths({ ...validEnv, REDIS_URL: 'http://localhost:6379' }),
       ).toContain('REDIS_URL');
     });
+
+    it('a missing CODE_RUNNER', () => {
+      const { CODE_RUNNER: _, ...withoutRunner } = validEnv;
+      expect(failingPaths(withoutRunner)).toContain('CODE_RUNNER');
+    });
+
+    it('an unknown CODE_RUNNER', () => {
+      expect(failingPaths({ ...validEnv, CODE_RUNNER: 'judge0' })).toContain(
+        'CODE_RUNNER',
+      );
+    });
+
+    it('the onlinecompiler runner without an API key', () => {
+      expect(
+        failingPaths({ ...validEnv, CODE_RUNNER: 'onlinecompiler' }),
+      ).toContain('ONLINECOMPILER_API_KEY');
+    });
   });
 
   describe('accepts', () => {
@@ -48,6 +66,7 @@ describe('envSchema', () => {
         PORT: 3000,
         DATABASE_URL: validEnv.DATABASE_URL,
         REDIS_URL: validEnv.REDIS_URL,
+        CODE_RUNNER: 'fake',
         CORS_ORIGINS: ['http://localhost:5173'],
       });
     });
@@ -56,6 +75,7 @@ describe('envSchema', () => {
       const env = envSchema.parse({
         DATABASE_URL: 'postgresql://app:secret@db:5432/app',
         REDIS_URL: 'redis://redis:6379',
+        CODE_RUNNER: 'fake',
         PORT: '8080',
         CORS_ORIGINS: 'http://localhost:5173, https://app.example.com',
       });
@@ -65,6 +85,17 @@ describe('envSchema', () => {
         'http://localhost:5173',
         'https://app.example.com',
       ]);
+    });
+
+    it('the onlinecompiler runner with an API key', () => {
+      const env = envSchema.parse({
+        ...validEnv,
+        CODE_RUNNER: 'onlinecompiler',
+        ONLINECOMPILER_API_KEY: 'test-key',
+      });
+
+      expect(env.CODE_RUNNER).toBe('onlinecompiler');
+      expect(env.ONLINECOMPILER_API_KEY).toBe('test-key');
     });
   });
 });
