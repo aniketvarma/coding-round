@@ -5,6 +5,7 @@ export type ProblemFixture = {
   title: string;
   difficulty: 'easy' | 'medium' | 'hard';
   description: string;
+  functionName: string;
   languages: {
     language: 'javascript' | 'python';
     starterCode: string;
@@ -14,7 +15,7 @@ export type ProblemFixture = {
 
 export async function truncateProblems(sql: Database): Promise<void> {
   // Postgres refuses to truncate a table another table references, even an empty one,
-  // so CASCADE also empties those tables (submissions now, test_cases later).
+  // so CASCADE also empties those tables (submissions, problem_test_cases).
   await sql`TRUNCATE problems, problem_languages CASCADE`;
 }
 
@@ -23,8 +24,8 @@ export async function insertProblem(
   problem: ProblemFixture,
 ): Promise<void> {
   const [{ id }] = await sql<{ id: number }[]>`
-    INSERT INTO problems (slug, title, difficulty, description)
-    VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}, ${problem.description})
+    INSERT INTO problems (slug, title, difficulty, description, function_name)
+    VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}, ${problem.description}, ${problem.functionName})
     RETURNING id
   `;
 

@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Language, ProblemDetail } from './problems.dto.js';
+import type { JudgeSpec, Language, ProblemDetail } from './problems.dto.js';
 import { ProblemsRepository } from './problems.repository.js';
 
 @Injectable()
@@ -21,5 +21,9 @@ export class ProblemsService {
     language: Language,
   ): Promise<number | undefined> {
     return this.problemsRepository.findIdBySlugAndLanguage(slug, language);
+  }
+
+  async findJudgeSpec(problemId: number): Promise<JudgeSpec | undefined> {
+    return this.problemsRepository.findJudgeSpec(problemId);
   }
 }

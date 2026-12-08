@@ -11,6 +11,7 @@ import {
 // Python is stored first, so JavaScript can only come first in the response because of the query's ORDER BY.
 const twoSum: ProblemFixture = {
   slug: 'two-sum',
+  functionName: 'twoSum',
   title: 'Two Sum',
   difficulty: 'easy',
   description: 'Find two numbers that add up to the target.',
@@ -31,6 +32,7 @@ const twoSum: ProblemFixture = {
 // A second problem, so a query that ignores the slug or problem_id returns rows that don't belong.
 const validParentheses: ProblemFixture = {
   slug: 'valid-parentheses',
+  functionName: 'isValid',
   title: 'Valid Parentheses',
   difficulty: 'medium',
   description: 'Check that every bracket is closed.',
