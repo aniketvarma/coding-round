@@ -8,6 +8,9 @@ type SeedProblem = {
   title: string;
   difficulty: Difficulty;
   description: string;
+  functionName: string;
+  // The function's arguments and the value it must return; hidden from users.
+  tests: { args: postgres.JSONValue[]; expected: postgres.JSONValue }[];
   languages: {
     language: Language;
     starterCode: string;
@@ -25,7 +28,7 @@ const seedProblems: SeedProblem[] = [
     description: lines(
       'Given an array of integers `nums` and an integer `target`, return the indices of the two numbers that add up to `target`.',
       '',
-      'Each input has exactly one solution, and you may not use the same element twice. Return the answer in any order.',
+      'Each input has exactly one solution, and you may not use the same element twice. Return the two indices in increasing order.',
       '',
       '**Example 1**',
       '',
@@ -42,6 +45,14 @@ const seedProblems: SeedProblem[] = [
       '- `2 <= nums.length <= 10^4`',
       '- `-10^9 <= nums[i] <= 10^9`',
     ),
+    functionName: 'twoSum',
+    tests: [
+      { args: [[2, 7, 11, 15], 9], expected: [0, 1] },
+      { args: [[3, 2, 4], 6], expected: [1, 2] },
+      { args: [[3, 3], 6], expected: [0, 1] },
+      { args: [[-1, -2, -3, -4, -5], -8], expected: [2, 4] },
+      { args: [[0, 4, 3, 0], 0], expected: [0, 3] },
+    ],
     languages: [
       {
         language: 'javascript',
@@ -110,6 +121,16 @@ const seedProblems: SeedProblem[] = [
       '',
       '- `1 <= s.length <= 10^4`',
     ),
+    functionName: 'isValid',
+    tests: [
+      { args: ['()'], expected: true },
+      { args: ['()[]{}'], expected: true },
+      { args: ['(]'], expected: false },
+      { args: ['([)]'], expected: false },
+      { args: ['{[]}'], expected: true },
+      { args: ['('], expected: false },
+      { args: [')'], expected: false },
+    ],
     languages: [
       {
         language: 'javascript',
@@ -167,17 +188,18 @@ const env = envSchema.parse(process.env);
 const sql = postgres(env.DATABASE_URL);
 
 try {
-  for (const { languages, ...problem } of seedProblems) {
+  for (const { languages, tests, ...problem } of seedProblems) {
     // One transaction per problem, so a failure can't leave a problem without its languages.
     await sql.begin(async (sql) => {
       // The ::difficulty and ::language casts are for SafeQL, which treats these parameters as text.
       const [row] = await sql<{ id: number }[]>`
-        INSERT INTO problems (slug, title, difficulty, description)
-        VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}::difficulty, ${problem.description})
+        INSERT INTO problems (slug, title, difficulty, description, function_name)
+        VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}::difficulty, ${problem.description}, ${problem.functionName})
         ON CONFLICT (slug) DO UPDATE
         SET title = EXCLUDED.title,
             difficulty = EXCLUDED.difficulty,
             description = EXCLUDED.description,
+            function_name = EXCLUDED.function_name,
             updated_at = now()
         RETURNING id
       `;
@@ -189,6 +211,17 @@ try {
           ON CONFLICT (problem_id, language) DO UPDATE
           SET starter_code = EXCLUDED.starter_code,
               reference_solution = EXCLUDED.reference_solution
+        `;
+      }
+
+      // Replace the whole list, so a test deleted from this file also leaves the database.
+      await sql`DELETE FROM problem_test_cases WHERE problem_id = ${row.id}`;
+      for (const [index, test] of tests.entries()) {
+        // ::text::jsonb: postgres.js would JSON-encode a jsonb parameter a second time,
+        // and SafeQL can't type sql.json(), so Postgres parses the text instead.
+        await sql`
+          INSERT INTO problem_test_cases (problem_id, position, args, expected)
+          VALUES (${row.id}, ${index + 1}, ${JSON.stringify(test.args)}::text::jsonb, ${JSON.stringify(test.expected)}::text::jsonb)
         `;
       }
     });

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE, type Database } from '../../platform/database/database.js';
 import type { Language, ProblemDetail } from './problems.dto.js';
+import type { JudgeSpec } from './problems.dto.js';
 @Injectable()
 export class ProblemsRepository {
   constructor(@Inject(DATABASE) private readonly sql: Database) {}
@@ -53,5 +54,26 @@ export class ProblemsRepository {
     WHERE problems.slug = ${slug} AND problem_languages.language = ${language}
     `;
     return problem?.id;
+  }
+
+  // For the judge only: test cases are secret, so no controller path may call this.
+  async findJudgeSpec(problemId: number): Promise<JudgeSpec | undefined> {
+    const [problem] = await this.sql<{ functionName: string }[]>`
+      SELECT function_name AS "functionName"
+      FROM problems
+      WHERE id = ${problemId}
+    `;
+    if (!problem) {
+      return undefined;
+    }
+
+    const tests = await this.sql<{ args: unknown; expected: unknown }[]>`
+      SELECT args, expected
+      FROM problem_test_cases
+      WHERE problem_id = ${problemId}
+      ORDER BY position
+    `;
+
+    return { functionName: problem.functionName, tests };
   }
 }

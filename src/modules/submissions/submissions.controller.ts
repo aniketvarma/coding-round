@@ -4,13 +4,19 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Get,
+  Param,
   SerializeOptions,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 
 import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
   ApiTags,
+  ApiOkResponse,
+  ApiNotFoundResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 
@@ -19,6 +25,9 @@ import {
   type CreateSubmissionResponse,
   createSubmissionRequestSchema,
   createSubmissionResponseSchema,
+  type SubmissionResponse,
+  submissionIdSchema,
+  submissionResponseSchema,
 } from './submissions.dto.js';
 
 import { SubmissionsService } from './submissions.service.js';
@@ -44,7 +53,24 @@ export class SubmissionsController {
   async create(
     @Body({ schema: createSubmissionRequestSchema })
     body: CreateSubmissionRequest,
+    @Res({ passthrough: true }) res: Response,
   ): Promise<CreateSubmissionResponse> {
-    return { data: await this.submissionsService.create(body) };
+    const submission = await this.submissionsService.create(body);
+    res.location(`/submissions/${submission.id}`);
+    return { data: submission };
+  }
+
+  @Get(':id')
+  @SerializeOptions({ schema: submissionResponseSchema })
+  @ApiOkResponse({
+    description: 'The submission status, and the verdict once it is judged.',
+    standardSchema: submissionResponseSchema,
+  })
+  @ApiBadRequestResponse({ description: 'The id is not a UUID.' })
+  @ApiNotFoundResponse({ description: 'No submission has this id.' })
+  async getById(
+    @Param('id', { schema: submissionIdSchema }) id: string,
+  ): Promise<SubmissionResponse> {
+    return { data: await this.submissionsService.getById(id) };
   }
 }

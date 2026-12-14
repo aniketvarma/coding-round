@@ -19,6 +19,8 @@ export default defineConfig([
     extends: [
       safeql.configs.connections({
         databaseUrl: process.env.DATABASE_URL,
+        overrides: { types: { jsonb: 'unknown' } },
+
         targets: [{ tag: { regex: '^(this\\.)?sql$' }, transform: '{type}[]' }],
       }),
     ],

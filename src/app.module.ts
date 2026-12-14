@@ -10,6 +10,7 @@ import { DatabaseModule } from './platform/database/database.module.js';
 import { HealthModule } from './platform/health/health.module.js';
 import { ProblemsModule } from './modules/problems/index.js';
 import { SubmissionsModule } from './modules/submissions/index.js';
+import { QueueConnectionModule } from './platform/queue/queue-connection.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -22,6 +23,7 @@ import { SubmissionsModule } from './modules/submissions/index.js';
     HealthModule,
     ProblemsModule,
     SubmissionsModule,
+    QueueConnectionModule,
   ],
   controllers: [],
 

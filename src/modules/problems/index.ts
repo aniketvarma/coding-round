@@ -3,5 +3,6 @@ export { ProblemsService } from './problems.service.js';
 export {
   languageSchema,
   problemsSlugSchema,
+  type JudgeSpec,
   type Language,
 } from './problems.dto.js';
