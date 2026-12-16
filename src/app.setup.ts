@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import type { Env } from './platform/config/env.schema.js';
 
@@ -17,6 +18,9 @@ export function configureApp(app: INestApplication): void {
         : { directives: { upgradeInsecureRequests: null } },
     }),
   );
+
+  app.use(cookieParser());
+
   app.enableCors({
     origin: config.get('CORS_ORIGINS', { infer: true }),
 

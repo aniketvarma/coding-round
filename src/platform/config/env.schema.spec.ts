@@ -4,6 +4,10 @@ const validEnv = {
   DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/mock_interview',
   REDIS_URL: 'redis://localhost:6379',
   CODE_RUNNER: 'fake',
+  GOOGLE_CLIENT_ID: 'test-client-id',
+  GOOGLE_CLIENT_SECRET: 'test-client-secret',
+  GOOGLE_REDIRECT_URI: 'http://localhost:3000/auth/google/callback',
+  LOGIN_REDIRECT_URL: 'http://localhost:3000/auth/me',
 };
 
 function failingPaths(input: Record<string, string>): string[] {
@@ -62,20 +66,18 @@ describe('envSchema', () => {
   describe('accepts', () => {
     it('a minimal environment and fills in the defaults', () => {
       expect(envSchema.parse(validEnv)).toEqual({
+        ...validEnv,
         NODE_ENV: 'development',
         PORT: 3000,
-        DATABASE_URL: validEnv.DATABASE_URL,
-        REDIS_URL: validEnv.REDIS_URL,
-        CODE_RUNNER: 'fake',
         CORS_ORIGINS: ['http://localhost:5173'],
       });
     });
 
     it('a postgresql:// URL, a numeric PORT string and several CORS origins', () => {
       const env = envSchema.parse({
+        ...validEnv,
         DATABASE_URL: 'postgresql://app:secret@db:5432/app',
         REDIS_URL: 'redis://redis:6379',
-        CODE_RUNNER: 'fake',
         PORT: '8080',
         CORS_ORIGINS: 'http://localhost:5173, https://app.example.com',
       });

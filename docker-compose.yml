@@ -38,6 +38,11 @@ services:
       DATABASE_URL: postgres://postgres:postgres@db:5432/mock_interview?sslmode=disable
       REDIS_URL: redis://redis:6379
       CODE_RUNNER: fake
+      # The smoke test only checks /health, so Google gets placeholders that pass validation.
+      GOOGLE_CLIENT_ID: placeholder
+      GOOGLE_CLIENT_SECRET: placeholder
+      GOOGLE_REDIRECT_URI: http://localhost:3000/auth/google/callback
+      LOGIN_REDIRECT_URL: http://localhost:3000/auth/me
     ports:
       - '3000:3000'
     depends_on:
