@@ -36,12 +36,12 @@ Some of these exist only after their plan task is done.
 - Success responses use `{ data, meta? }`. Errors are planned as RFC 9457 Problem Details (`application/problem+json`), but that work is deferred, so Nest's default error body applies until then.
 - Queries are raw SQL in postgres.js `sql` templates, which send values as parameters. Never build SQL by joining strings. SafeQL checks queries against the dev database once it's set up (plan Task 7).
 - API reads select explicit columns and never select secret columns such as `reference_solution`.
-- Migrations are plain SQL files run by dbmate, with `-- migrate:up` and `-- migrate:down` sections. Never edit a migration that has already run; write a new one. Add each new module's `migrations/` folder to the `db:migrate` script with another `-d`.
+- Migrations are plain SQL files run by dbmate, with `-- migrate:up` and `-- migrate:down` sections. Never edit a migration that has already run; write a new one. Add each new module's `migrations/` folder to the `db:migrate` script with another `-d`, and to the Dockerfile's `COPY` lines.
 - Locally, `DATABASE_URL` ends in `?sslmode=disable`, because dbmate requires TLS by default and the Docker database has none. `db:migrate` passes `--no-dump-schema` because the dump needs a `pg_dump` at least as new as Postgres 18, and the local one is older.
 - `UPDATE` statements set `updated_at = now()` themselves; no trigger does it.
 - Pinned versions: postgres.js stays on v3 until v4 has settled; TypeScript 6, because dependency-cruiser needs a version below 7; Node 26.
 - Log with Nest's `Logger`; `console` is a lint error.
-- Tests check behavior through HTTP against a real Postgres (Testcontainers). Unit tests cover pure logic only. Write each test first and watch it fail.
+- Tests check behavior through HTTP against a real Postgres (Testcontainers). Unit tests cover pure logic only. Tests can be written after a feature is built, so they don't interrupt the build.
 - Comments explain why, never what.
 - Record each significant decision as a short note in `docs/decisions/`.
 
