@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/index.js';
 import { ProblemsModule } from '../problems/index.js';
 import { SubmissionsController } from './submissions.controller.js';
 import { SubmissionsRepository } from './submissions.repository.js';
@@ -14,6 +15,8 @@ import { OnlineCompilerRunner } from './code-runner/online-compiler-runner.js';
 
 @Module({
   imports: [
+    // Provides AuthService, which the AuthGuard on the controller needs.
+    AuthModule,
     ProblemsModule,
     BullModule.registerQueue({
       name: SUBMISSIONS_QUEUE,

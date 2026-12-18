@@ -9,6 +9,7 @@ export class SubmissionsRepository {
   constructor(@Inject(DATABASE) private readonly sql: Database) {}
 
   async create(submission: {
+    userId: string;
     problemId: number;
     language: Language;
     code: string;
@@ -16,8 +17,8 @@ export class SubmissionsRepository {
     const [created] = await this.sql<
       { id: string; status: SubmissionStatus }[]
     >`
-        INSERT INTO submissions (problem_id, language, code)
-        VALUES (${submission.problemId}, ${submission.language}::language, ${submission.code})
+        INSERT INTO submissions (user_id, problem_id, language, code)
+        VALUES (${submission.userId}::uuid, ${submission.problemId}, ${submission.language}::language, ${submission.code})
         RETURNING id, status
    `;
     return created;
@@ -62,14 +63,18 @@ export class SubmissionsRepository {
     `;
   }
 
-  async findById(id: string): Promise<SubmissionDetail | undefined> {
+  // The owner is part of the lookup, so another user's id finds nothing; there's no separate check to forget.
+  async findById(
+    id: string,
+    userId: string,
+  ): Promise<SubmissionDetail | undefined> {
     const [submission] = await this.sql<SubmissionDetail[]>`
     SELECT id, status, verdict,
            passed_count AS "passedCount",
            total_count AS "totalCount",
            error_message AS "errorMessage"
     FROM submissions
-    WHERE id = ${id}::uuid
+    WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
   `;
     return submission;
   }

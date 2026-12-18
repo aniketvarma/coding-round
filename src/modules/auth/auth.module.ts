@@ -14,5 +14,7 @@ import { GoogleOAuthClient } from './google/google-oauth-client.js';
     // instead could turn a fake login on in production, letting anyone sign in as anyone.
     { provide: GOOGLE_CLIENT, useClass: GoogleOAuthClient },
   ],
+  // AuthGuard is built inside whichever module uses it, so that module needs AuthService from here.
+  exports: [AuthService],
 })
 export class AuthModule {}

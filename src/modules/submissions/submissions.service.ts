@@ -30,6 +30,7 @@ export class SubmissionsService {
 
   async create(
     request: CreateSubmissionRequest,
+    userId: string,
   ): Promise<{ id: string; status: SubmissionStatus }> {
     const problemId = await this.problemsService.findIdBySlugAndLanguage(
       request.problemSlug,
@@ -43,6 +44,7 @@ export class SubmissionsService {
     }
 
     const submission = await this.submissionsRepository.create({
+      userId,
       problemId,
       language: request.language,
       code: request.code,
@@ -58,8 +60,9 @@ export class SubmissionsService {
     return submission;
   }
 
-  async getById(id: string): Promise<SubmissionDetail> {
-    const submission = await this.submissionsRepository.findById(id);
+  // Someone else's submission gets the same 404 as one that doesn't exist, so nobody can probe which ids are real.
+  async getById(id: string, userId: string): Promise<SubmissionDetail> {
+    const submission = await this.submissionsRepository.findById(id, userId);
 
     if (!submission) {
       throw new NotFoundException(`Submission '${id}' was not found`);
