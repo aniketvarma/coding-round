@@ -1,4 +1,4 @@
-import { envSchema } from './env.schema.js';
+import { databaseEnvSchema, envSchema } from './env.schema.js';
 
 const validEnv = {
   DATABASE_URL: 'postgres://postgres:postgres@localhost:5432/mock_interview',
@@ -99,5 +99,21 @@ describe('envSchema', () => {
       expect(env.CODE_RUNNER).toBe('onlinecompiler');
       expect(env.ONLINECOMPILER_API_KEY).toBe('test-key');
     });
+  });
+});
+
+describe('databaseEnvSchema', () => {
+  it('accepts DATABASE_URL alone, without the Google or Redis settings', () => {
+    expect(
+      databaseEnvSchema.parse({ DATABASE_URL: validEnv.DATABASE_URL }),
+    ).toEqual({ DATABASE_URL: validEnv.DATABASE_URL });
+  });
+
+  it('still rejects a DATABASE_URL that is not a Postgres URL', () => {
+    expect(
+      databaseEnvSchema.safeParse({
+        DATABASE_URL: 'mysql://root@localhost:3306/app',
+      }).success,
+    ).toBe(false);
   });
 });
