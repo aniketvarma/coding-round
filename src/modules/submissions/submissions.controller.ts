@@ -8,6 +8,7 @@ import {
   Param,
   SerializeOptions,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
 
@@ -17,8 +18,11 @@ import {
   ApiTags,
   ApiOkResponse,
   ApiNotFoundResponse,
+  ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+
+import { AuthGuard, CurrentUser, type User } from '../auth/index.js';
 
 import {
   type CreateSubmissionRequest,
@@ -33,6 +37,11 @@ import {
 import { SubmissionsService } from './submissions.service.js';
 
 @ApiTags('submissions')
+// Every route here needs a signed-in user: submitting records who sent the code, and reading checks it.
+@UseGuards(AuthGuard)
+@ApiUnauthorizedResponse({
+  description: 'No session cookie, or the session is unknown or expired.',
+})
 @Controller('submissions')
 export class SubmissionsController {
   constructor(private readonly submissionsService: SubmissionsService) {}
@@ -53,9 +62,10 @@ export class SubmissionsController {
   async create(
     @Body({ schema: createSubmissionRequestSchema })
     body: CreateSubmissionRequest,
+    @CurrentUser() user: User,
     @Res({ passthrough: true }) res: Response,
   ): Promise<CreateSubmissionResponse> {
-    const submission = await this.submissionsService.create(body);
+    const submission = await this.submissionsService.create(body, user.id);
     res.location(`/submissions/${submission.id}`);
     return { data: submission };
   }
@@ -67,10 +77,11 @@ export class SubmissionsController {
     standardSchema: submissionResponseSchema,
   })
   @ApiBadRequestResponse({ description: 'The id is not a UUID.' })
-  @ApiNotFoundResponse({ description: 'No submission has this id.' })
+  @ApiNotFoundResponse({ description: 'You have no submission with this id.' })
   async getById(
     @Param('id', { schema: submissionIdSchema }) id: string,
+    @CurrentUser() user: User,
   ): Promise<SubmissionResponse> {
-    return { data: await this.submissionsService.getById(id) };
+    return { data: await this.submissionsService.getById(id, user.id) };
   }
 }

@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import postgres from 'postgres';
-import { envSchema } from '../../platform/config/env.schema.js';
+import { databaseEnvSchema } from '../../platform/config/env.schema.js';
 import type { Difficulty, Language } from './problems.dto.js';
 
 type SeedProblem = {
@@ -184,7 +184,8 @@ const seedProblems: SeedProblem[] = [
 ];
 
 const logger = new Logger('Seed');
-const env = envSchema.parse(process.env);
+// Only DATABASE_URL: seeding production mustn't need the app's secrets, such as the Google client secret.
+const env = databaseEnvSchema.parse(process.env);
 const sql = postgres(env.DATABASE_URL);
 
 try {
