@@ -78,4 +78,20 @@ export class SubmissionsRepository {
   `;
     return submission;
   }
+
+  // Unfinished rows nothing has touched for a while; the relay asks BullMQ what became of their jobs.
+  // Oldest first, so after an outage the submissions that have waited longest recover first.
+  async findStuck(
+    stuckAfterSeconds: number,
+    limit: number,
+  ): Promise<{ id: string }[]> {
+    return this.sql<{ id: string }[]>`
+      SELECT id
+      FROM submissions
+      WHERE status IN ('queued', 'running')
+        AND updated_at < now() - make_interval(secs => ${stuckAfterSeconds})
+      ORDER BY updated_at
+      LIMIT ${limit}
+    `;
+  }
 }

@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   UnprocessableEntityException,
   NotFoundException,
 } from '@nestjs/common';
@@ -17,10 +18,13 @@ import {
   JUDGE_JOB,
   JudgeJobData,
   SUBMISSIONS_QUEUE,
+  withQueueTimeout,
 } from './submissions.queue.js';
 
 @Injectable()
 export class SubmissionsService {
+  private readonly logger = new Logger(SubmissionsService.name);
+
   constructor(
     private readonly problemsService: ProblemsService,
     private readonly submissionsRepository: SubmissionsRepository,
@@ -50,12 +54,21 @@ export class SubmissionsService {
       code: request.code,
     });
     // After the INSERT, so the worker never picks up a job whose row doesn't exist yet.
-    await this.submissionsQueue.add(
-      JUDGE_JOB,
-      { submissionId: submission.id },
-      // Adding the same submission twice is ignored while its job is still in Redis.
-      { jobId: submission.id },
-    );
+    try {
+      await withQueueTimeout(
+        this.submissionsQueue.add(
+          JUDGE_JOB,
+          { submissionId: submission.id },
+          // Adding the same submission twice is ignored while its job is still in Redis.
+          { jobId: submission.id },
+        ),
+      );
+    } catch (error) {
+      // The row is saved, so the relay adds the job once Redis answers again; the client still gets its 202.
+      this.logger.warn(
+        `Couldn't queue submission ${submission.id}, leaving it to the relay: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
 
     return submission;
   }
