@@ -1,0 +1,39 @@
+{
+  "family": "ai-mock-interview-release",
+  "requiresCompatibilities": [
+    "FARGATE"
+  ],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "arn:aws:iam::236843345425:role/ecs-task-execution-role",
+  "containerDefinitions": [
+    {
+      "name": "Main",
+      "essential": true,
+      "command": [
+        "sh",
+        "-c",
+        "npm run db:migrate && node dist/modules/problems/problems.seed.js"
+      ],
+      "secrets": [
+        {
+          "name": "DATABASE_URL",
+          "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:236843345425:secret:ai-mock-interview/database-url-hXrcMU"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/aws/ecs/default/ai-mock-interview-c150",
+          "awslogs-region": "ap-southeast-2",
+          "awslogs-stream-prefix": "release"
+        }
+      }
+    }
+  ]
+}
