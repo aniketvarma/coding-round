@@ -1,0 +1,58 @@
+import { type BankProblem, lines } from '../bank-problem.js';
+
+export const climbingStairs: BankProblem = {
+  slug: 'climbing-stairs',
+  title: 'Climbing Stairs',
+  difficulty: 'easy',
+  topic: 'dp_1d',
+  functionName: 'climbStairs',
+  params: [{ name: 'n', type: 'int' }],
+  returns: 'int',
+  statement: lines(
+    'A staircase has `n` steps. Each move, you climb either 1 step or 2 steps.',
+    '',
+    'Return how many different sequences of moves take you exactly to the top.',
+  ),
+  constraints: ['`1 <= n <= 45`'],
+  examples: [
+    { test: 0, explanation: 'Climb 1 step twice, or 2 steps at once.' },
+    { test: 1, explanation: '1 + 1 + 1, 1 + 2, or 2 + 1.' },
+  ],
+  tests: [
+    { args: [2], expected: 2 },
+    { args: [3], expected: 3 },
+    { args: [1], expected: 1 },
+    { args: [4], expected: 5 },
+    { args: [5], expected: 8 },
+    { args: [10], expected: 89 },
+    { args: [20], expected: 10946 },
+    { args: [35], expected: 14930352 },
+    { args: [45], expected: 1836311903 },
+  ],
+  solutions: {
+    javascript: lines(
+      'function climbStairs(n) {',
+      '  let previous = 1;',
+      '  let current = 1;',
+      '  for (let step = 2; step <= n; step++) {',
+      '    [previous, current] = [current, previous + current];',
+      '  }',
+      '  return current;',
+      '}',
+    ),
+    python: lines(
+      'from functools import lru_cache',
+      '',
+      '',
+      'class Solution:',
+      '    def climbStairs(self, n: int) -> int:',
+      '        @lru_cache(maxsize=None)',
+      '        def ways(step: int) -> int:',
+      '            if step <= 1:',
+      '                return 1',
+      '            return ways(step - 1) + ways(step - 2)',
+      '',
+      '        return ways(n)',
+    ),
+  },
+};

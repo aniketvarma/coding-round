@@ -34,11 +34,14 @@ const envObject = z.object({
     protocol: /^https?$/,
     error: 'Must be an http:// or https:// URL.',
   }),
-  // Where the browser lands after logging in: the frontend, or /auth/me until there is one.
+  // Where the browser lands after logging in: the frontend's home page.
   LOGIN_REDIRECT_URL: z.url({
     protocol: /^https?$/,
     error: 'Must be an http:// or https:// URL.',
   }),
+  // The built frontend, relative to the folder the app starts in. The Docker image puts it here, and so does
+  // `npm run build` in frontend/. With no build there, as in development, the app serves only the API.
+  FRONTEND_DIR: z.string().min(1).default('frontend/dist'),
 });
 
 export const envSchema = envObject.superRefine((env, ctx) => {

@@ -6,6 +6,7 @@ import {
   Post,
   Get,
   Param,
+  Query,
   SerializeOptions,
   Res,
   UseGuards,
@@ -23,12 +24,19 @@ import {
 } from '@nestjs/swagger';
 
 import { AuthGuard, CurrentUser, type User } from '../auth/index.js';
+import { API_PREFIX } from '../../platform/http/api-prefix.js';
 
 import {
+  type AcceptedCodeQuery,
+  acceptedCodeQuerySchema,
+  type AcceptedCodeResponse,
+  acceptedCodeResponseSchema,
   type CreateSubmissionRequest,
   type CreateSubmissionResponse,
   createSubmissionRequestSchema,
   createSubmissionResponseSchema,
+  type SolvedProblemsResponse,
+  solvedProblemsResponseSchema,
   type SubmissionResponse,
   submissionIdSchema,
   submissionResponseSchema,
@@ -66,8 +74,44 @@ export class SubmissionsController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<CreateSubmissionResponse> {
     const submission = await this.submissionsService.create(body, user.id);
-    res.location(`/submissions/${submission.id}`);
+    res.location(`/${API_PREFIX}/submissions/${submission.id}`);
     return { data: submission };
+  }
+
+  // 'solved' and 'accepted' come before ':id': Express tries routes in the order they're declared, and ':id'
+  // would otherwise claim them and answer 400 because they aren't UUIDs.
+  @Get('solved')
+  @SerializeOptions({ schema: solvedProblemsResponseSchema })
+  @ApiOkResponse({
+    description:
+      'The problems you have solved: at least one accepted submission, in any language.',
+    standardSchema: solvedProblemsResponseSchema,
+  })
+  async listSolved(@CurrentUser() user: User): Promise<SolvedProblemsResponse> {
+    return { data: await this.submissionsService.listSolvedProblems(user.id) };
+  }
+
+  @Get('accepted')
+  @SerializeOptions({ schema: acceptedCodeResponseSchema })
+  @ApiOkResponse({
+    description:
+      'Your newest accepted code in each language for the problem; an empty list if you have not solved it.',
+    standardSchema: acceptedCodeResponseSchema,
+  })
+  @ApiBadRequestResponse({
+    description: 'problemSlug is missing or malformed.',
+  })
+  @ApiNotFoundResponse({ description: 'No problem has this slug.' })
+  async listAccepted(
+    @Query({ schema: acceptedCodeQuerySchema }) query: AcceptedCodeQuery,
+    @CurrentUser() user: User,
+  ): Promise<AcceptedCodeResponse> {
+    return {
+      data: await this.submissionsService.listLatestAcceptedCode(
+        user.id,
+        query.problemSlug,
+      ),
+    };
   }
 
   @Get(':id')

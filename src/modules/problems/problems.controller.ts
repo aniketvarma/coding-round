@@ -1,5 +1,7 @@
 import { Controller, Get, Param, SerializeOptions } from '@nestjs/common';
 import {
+  type ProblemListResponse,
+  problemListResponseSchema,
   type ProblemResponse,
   problemResponseSchema,
   problemsSlugSchema,
@@ -16,6 +18,18 @@ import {
 @Controller('problems')
 export class ProblemsController {
   constructor(private readonly problemsService: ProblemsService) {}
+
+  // Public, like a single problem: whether you've solved each one comes from GET /submissions/solved.
+  @Get()
+  @SerializeOptions({ schema: problemListResponseSchema })
+  @ApiOkResponse({
+    description:
+      'Every problem, grouped by topic in the order the list shows them, then in the order they were added.',
+    standardSchema: problemListResponseSchema,
+  })
+  async list(): Promise<ProblemListResponse> {
+    return { data: await this.problemsService.list() };
+  }
 
   @Get(':slug')
   @SerializeOptions({ schema: problemResponseSchema })

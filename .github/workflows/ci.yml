@@ -17,6 +17,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
       - run: npm ci
       # SafeQL checks every query against a real schema, so lint needs a migrated database.
       - run: docker compose up --wait db
@@ -24,12 +27,27 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Every reference solution against its tests, with the runner's node and python3.
+      - run: npm run test:problems
       - run: npm run test:e2e
       - run: npm run build
+
+      # The frontend is its own project. Its build type-checks it; the Docker image builds it again.
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
 
       # The only check that starts the real production image.
       - run: docker compose --profile app up --build --wait
       - run: curl --fail --silent --show-error http://localhost:3000/health
+      # The image serves the frontend at / and the API under /api.
+      - run: curl --fail --silent --show-error http://localhost:3000/ | grep --quiet 'id="root"'
+      - run: curl --fail --silent --show-error http://localhost:3000/api/problems
       - if: failure()
         run: docker compose --profile app logs app
 

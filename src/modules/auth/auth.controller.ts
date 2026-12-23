@@ -23,6 +23,7 @@ import {
 } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
 import type { Env } from '../../platform/config/env.schema.js';
+import { API_PREFIX } from '../../platform/http/api-prefix.js';
 import { readCookie, SESSION_COOKIE, STATE_COOKIE } from './auth.cookies.js';
 import {
   type GoogleCallbackQuery,
@@ -37,6 +38,9 @@ import { CurrentUser } from './current-user.decorator.js';
 
 // Long enough to sign in, short enough that an abandoned login can't be finished much later.
 const STATE_MAX_AGE_MS = 10 * 60 * 1000;
+
+// The browser path of this controller's Google routes. Only the callback, under it, needs the state back.
+const STATE_COOKIE_PATH = `/${API_PREFIX}/auth/google`;
 
 @ApiTags('auth')
 @Controller('auth')
@@ -69,9 +73,8 @@ export class AuthController {
     url: string;
   } {
     const { signInUrl, state } = this.authService.startLogin();
-    // Only the callback, under /auth/google, needs the state back.
     res.cookie(STATE_COOKIE, state, {
-      ...this.cookieOptions('/auth/google'),
+      ...this.cookieOptions(STATE_COOKIE_PATH),
       maxAge: STATE_MAX_AGE_MS,
     });
     return { url: signInUrl };
@@ -103,7 +106,7 @@ export class AuthController {
       expectedState: readCookie(req, STATE_COOKIE),
     });
     // The state is single-use: once it's cleared, a replayed callback fails the state check.
-    res.clearCookie(STATE_COOKIE, this.cookieOptions('/auth/google'));
+    res.clearCookie(STATE_COOKIE, this.cookieOptions(STATE_COOKIE_PATH));
     res.cookie(SESSION_COOKIE, session.token, {
       ...this.cookieOptions('/'),
       expires: session.expiresAt,

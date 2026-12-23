@@ -12,7 +12,7 @@ import { truncateUsers } from './fixtures.js';
 const GOOD_CODE = 'good-code';
 
 // LOGIN_REDIRECT_URL, as setup-env.ts sets it.
-const LOGIN_REDIRECT_URL = 'http://localhost:3000/auth/me';
+const LOGIN_REDIRECT_URL = 'http://localhost:5173/';
 
 const ada: GoogleProfile = {
   googleSub: 'google-sub-ada',
@@ -60,7 +60,7 @@ describe('auth', () => {
 
   // The browser's first step: the server picks a state and keeps a copy in a cookie.
   async function startLogin(): Promise<{ state: string; stateCookie: string }> {
-    const response = await request(app.getHttpServer()).get('/auth/google');
+    const response = await request(app.getHttpServer()).get('/api/auth/google');
     const stateCookie = cookieFrom(response, 'oauth_state');
     return { state: stateCookie.slice('oauth_state='.length), stateCookie };
   }
@@ -71,7 +71,7 @@ describe('auth', () => {
     stateCookie: string,
   ): request.Test {
     return request(app.getHttpServer())
-      .get('/auth/google/callback')
+      .get('/api/auth/google/callback')
       .query(query)
       .set('Cookie', stateCookie);
   }
@@ -83,13 +83,23 @@ describe('auth', () => {
     return cookieFrom(response, 'session');
   }
 
-  it('answers 401 on /auth/me without a session cookie', async () => {
-    const response = await request(app.getHttpServer()).get('/auth/me');
+  // The tests send cookies by hand, so only this check catches a Path the browser wouldn't send to the callback.
+  it('scopes the state cookie to the Google routes under /api', async () => {
+    const response = await request(app.getHttpServer()).get('/api/auth/google');
+
+    const stateCookie = response
+      .get('Set-Cookie')
+      ?.find((entry) => entry.startsWith('oauth_state='));
+    expect(stateCookie).toContain('Path=/api/auth/google;');
+  });
+
+  it('answers 401 on /api/auth/me without a session cookie', async () => {
+    const response = await request(app.getHttpServer()).get('/api/auth/me');
 
     expect(response.status).toBe(401);
   });
 
-  it('signs in with a good code, then /auth/me answers 200 with the user', async () => {
+  it('signs in with a good code, then /api/auth/me answers 200 with the user', async () => {
     const { state, stateCookie } = await startLogin();
 
     const response = await callback({ code: GOOD_CODE, state }, stateCookie);
@@ -98,7 +108,7 @@ describe('auth', () => {
     expect(response.headers.location).toBe(LOGIN_REDIRECT_URL);
 
     const me = await request(app.getHttpServer())
-      .get('/auth/me')
+      .get('/api/auth/me')
       .set('Cookie', cookieFrom(response, 'session'));
 
     expect(me.status).toBe(200);
@@ -136,13 +146,13 @@ describe('auth', () => {
     const sessionCookie = await signIn();
 
     const logout = await request(app.getHttpServer())
-      .post('/auth/logout')
+      .post('/api/auth/logout')
       .set('Cookie', sessionCookie);
 
     expect(logout.status).toBe(204);
 
     const me = await request(app.getHttpServer())
-      .get('/auth/me')
+      .get('/api/auth/me')
       .set('Cookie', sessionCookie);
 
     expect(me.status).toBe(401);

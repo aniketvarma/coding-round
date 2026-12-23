@@ -1,0 +1,72 @@
+import { type BankProblem, lines } from '../bank-problem.js';
+
+export const dailyTemperatures: BankProblem = {
+  slug: 'daily-temperatures',
+  title: 'Daily Temperatures',
+  difficulty: 'medium',
+  topic: 'stack',
+  functionName: 'dailyTemperatures',
+  params: [{ name: 'temperatures', type: 'int[]' }],
+  returns: 'int[]',
+  statement: lines(
+    '`temperatures[i]` is the temperature on day `i`. For each day, work out how many days you would wait until a strictly warmer day.',
+    '',
+    'Return an array `answer` where `answer[i]` is that number of days, or `0` if no warmer day comes.',
+  ),
+  constraints: [
+    '`1 <= temperatures.length <= 10^5`',
+    '`30 <= temperatures[i] <= 100`',
+  ],
+  examples: [{ test: 0 }, { test: 1 }],
+  tests: [
+    {
+      args: [[73, 74, 75, 71, 69, 72, 76, 73]],
+      expected: [1, 1, 4, 2, 1, 1, 0, 0],
+    },
+    { args: [[30, 40, 50, 60]], expected: [1, 1, 1, 0] },
+    { args: [[30, 60, 90]], expected: [1, 1, 0] },
+    { args: [[50]], expected: [0] },
+    { args: [[90, 80, 70, 60]], expected: [0, 0, 0, 0] },
+    { args: [[55, 55, 55, 56]], expected: [3, 2, 1, 0] },
+    {
+      args: [[89, 62, 70, 58, 47, 47, 46, 76, 100, 70]],
+      expected: [8, 1, 5, 4, 3, 2, 1, 1, 0, 0],
+    },
+    {
+      args: [[34, 80, 80, 34, 34, 80, 80, 80, 80, 34]],
+      expected: [1, 0, 0, 2, 1, 0, 0, 0, 0, 0],
+    },
+  ],
+  solutions: {
+    javascript: lines(
+      'function dailyTemperatures(temperatures) {',
+      '  const answer = new Array(temperatures.length).fill(0);',
+      '  const waiting = [];',
+      '  for (let day = 0; day < temperatures.length; day++) {',
+      '    while (waiting.length > 0 && temperatures[waiting[waiting.length - 1]] < temperatures[day]) {',
+      '      const earlier = waiting.pop();',
+      '      answer[earlier] = day - earlier;',
+      '    }',
+      '    waiting.push(day);',
+      '  }',
+      '  return answer;',
+      '}',
+    ),
+    python: lines(
+      'class Solution:',
+      '    def dailyTemperatures(self, temperatures: list[int]) -> list[int]:',
+      '        n = len(temperatures)',
+      '        answer = [0] * n',
+      '        for day in range(n - 2, -1, -1):',
+      '            later = day + 1',
+      '            while later < n and temperatures[later] <= temperatures[day]:',
+      '                if answer[later] == 0:',
+      '                    later = n',
+      '                else:',
+      '                    later += answer[later]',
+      '            if later < n:',
+      '                answer[day] = later - day',
+      '        return answer',
+    ),
+  },
+};

@@ -35,16 +35,22 @@ const VERDICTS: Record<string, Verdict> = {
 };
 
 // Only the fields we read. Parsing checks the provider's answer instead of trusting its shape.
+// A test that ran comes back with what the program wrote to stdout (output) and stderr (error), each cut at
+// 4,096 characters. Tests after the first failure come back as "skipped", with neither.
 const runTestsResponseSchema = z.object({
   verdict: z.string(),
   passed: z.int(),
   total: z.int(),
   compile_error: z.string().nullable(),
   tests: z.array(
-    z.object({ verdict: z.string(), error: z.string().optional() }),
+    z.object({
+      verdict: z.string(),
+      output: z.string().nullish(),
+      error: z.string().nullish(),
+    }),
   ),
 });
-type RunTestsResponse = z.infer<typeof runTestsResponseSchema>;
+export type RunTestsResponse = z.infer<typeof runTestsResponseSchema>;
 
 @Injectable()
 export class OnlineCompilerRunner implements CodeRunner {
@@ -112,7 +118,8 @@ export class OnlineCompilerRunner implements CodeRunner {
   }
 }
 
-function toRunResult(body: RunTestsResponse): RunResult {
+// Exported for its unit test.
+export function toRunResult(body: RunTestsResponse): RunResult {
   const verdict = VERDICTS[body.verdict];
   // internal_error and incomplete are the provider's own trouble; a retry with the same key runs them again.
   if (!verdict) {
@@ -124,6 +131,29 @@ function toRunResult(body: RunTestsResponse): RunResult {
     passedCount: body.passed,
     totalCount: body.total,
     errorMessage: errorMessageFor(body),
+    failedTest: failedTestOf(body),
+  };
+}
+
+// The driver prints the function's answer to stdout and moves the user's own prints to stderr, so a failing
+// test's output is the wrong answer and its error is what the user printed. A crash's stderr already becomes
+// errorMessage, so it isn't repeated here. A compilation error has no failing test: nothing ran.
+function failedTestOf(body: RunTestsResponse): RunResult['failedTest'] {
+  if (body.verdict === 'accepted' || body.verdict === 'compilation_error') {
+    return null;
+  }
+  const index = body.tests.findIndex(
+    (test) => test.verdict !== 'accepted' && test.verdict !== 'skipped',
+  );
+  if (index === -1) {
+    return null;
+  }
+  const test = body.tests[index];
+  return {
+    position: index + 1,
+    output: test.output ? test.output : null,
+    printed:
+      test.verdict === 'runtime_error' || !test.error ? null : test.error,
   };
 }
 

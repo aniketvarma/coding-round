@@ -5,4 +5,5 @@ export {
   problemsSlugSchema,
   type JudgeSpec,
   type Language,
+  type Topic,
 } from './problems.dto.js';

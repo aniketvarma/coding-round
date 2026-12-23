@@ -14,6 +14,7 @@ const twoSum: ProblemFixture = {
   functionName: 'twoSum',
   title: 'Two Sum',
   difficulty: 'easy',
+  topic: 'arrays_hashing',
   description: 'Find two numbers that add up to the target.',
   languages: [
     {
@@ -35,6 +36,7 @@ const validParentheses: ProblemFixture = {
   functionName: 'isValid',
   title: 'Valid Parentheses',
   difficulty: 'medium',
+  topic: 'stack',
   description: 'Check that every bracket is closed.',
   languages: [
     {
@@ -45,7 +47,24 @@ const validParentheses: ProblemFixture = {
   ],
 };
 
-describe('GET /problems/:slug', () => {
+// Same topic as Two Sum, so the list test can check the order inside a topic.
+const containsDuplicate: ProblemFixture = {
+  slug: 'contains-duplicate',
+  functionName: 'containsDuplicate',
+  title: 'Contains Duplicate',
+  difficulty: 'easy',
+  topic: 'arrays_hashing',
+  description: 'Check whether any value repeats.',
+  languages: [
+    {
+      language: 'python',
+      starterCode: 'def contains_duplicate(): pass',
+      referenceSolution: 'SECRET-CD',
+    },
+  ],
+};
+
+describe('GET /api/problems/:slug', () => {
   let app: INestApplication;
   let sql: Database;
 
@@ -67,7 +86,7 @@ describe('GET /problems/:slug', () => {
     await insertProblem(sql, validParentheses);
 
     const response = await request(app.getHttpServer()).get(
-      '/problems/two-sum',
+      '/api/problems/two-sum',
     );
 
     expect(response.status).toBe(200);
@@ -76,6 +95,7 @@ describe('GET /problems/:slug', () => {
         slug: 'two-sum',
         title: 'Two Sum',
         difficulty: 'easy',
+        topic: 'arrays_hashing',
         description: 'Find two numbers that add up to the target.',
         languages: [
           { language: 'javascript', starterCode: 'function twoSum() {}' },
@@ -90,7 +110,7 @@ describe('GET /problems/:slug', () => {
     await insertProblem(sql, validParentheses);
 
     const response = await request(app.getHttpServer()).get(
-      '/problems/two-sum',
+      '/api/problems/two-sum',
     );
 
     expect(response.status).toBe(404);
@@ -98,9 +118,69 @@ describe('GET /problems/:slug', () => {
 
   it('returns 400 for a malformed slug', async () => {
     const response = await request(app.getHttpServer()).get(
-      '/problems/Two-Sum',
+      '/api/problems/Two-Sum',
     );
 
     expect(response.status).toBe(400);
+  });
+});
+
+describe('GET /api/problems', () => {
+  let app: INestApplication;
+  let sql: Database;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    sql = app.get(DATABASE);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await truncateProblems(sql);
+  });
+
+  it('lists every problem by topic, then in the order added, with only slug, title, difficulty and topic', async () => {
+    // Added in neither topic order nor alphabetical order: Valid Parentheses (stack) first, then two Arrays &
+    // Hashing problems with Two Sum added before Contains Duplicate.
+    await insertProblem(sql, validParentheses);
+    await insertProblem(sql, twoSum);
+    await insertProblem(sql, containsDuplicate);
+
+    const response = await request(app.getHttpServer()).get('/api/problems');
+
+    expect(response.status).toBe(200);
+    // toEqual, not toMatchObject: a description, starter code or solution in a row fails the test.
+    expect(response.body).toEqual({
+      data: [
+        {
+          slug: 'two-sum',
+          title: 'Two Sum',
+          difficulty: 'easy',
+          topic: 'arrays_hashing',
+        },
+        {
+          slug: 'contains-duplicate',
+          title: 'Contains Duplicate',
+          difficulty: 'easy',
+          topic: 'arrays_hashing',
+        },
+        {
+          slug: 'valid-parentheses',
+          title: 'Valid Parentheses',
+          difficulty: 'medium',
+          topic: 'stack',
+        },
+      ],
+    });
+  });
+
+  it('returns an empty list when there are no problems', async () => {
+    const response = await request(app.getHttpServer()).get('/api/problems');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: [] });
   });
 });

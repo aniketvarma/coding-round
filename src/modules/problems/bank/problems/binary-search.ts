@@ -1,0 +1,61 @@
+import { type BankProblem, lines } from '../bank-problem.js';
+
+export const binarySearch: BankProblem = {
+  slug: 'binary-search',
+  title: 'Binary Search',
+  difficulty: 'easy',
+  topic: 'binary_search',
+  functionName: 'search',
+  params: [
+    { name: 'nums', type: 'int[]' },
+    { name: 'target', type: 'int' },
+  ],
+  returns: 'int',
+  statement: lines(
+    "`nums` is sorted in ascending order and has no repeated values. Return the index of `target` in `nums`, or `-1` if it isn't there.",
+    '',
+    'Your solution should run in O(log n) time.',
+  ),
+  constraints: [
+    '`1 <= nums.length <= 10^4`',
+    '`-10^4 <= nums[i], target <= 10^4`',
+    '`nums` is sorted in ascending order, and its values are distinct.',
+  ],
+  examples: [{ test: 0 }, { test: 1 }],
+  tests: [
+    { args: [[-1, 0, 3, 5, 9, 12], 9], expected: 4 },
+    { args: [[-1, 0, 3, 5, 9, 12], 2], expected: -1 },
+    { args: [[5], 5], expected: 0 },
+    { args: [[5], -5], expected: -1 },
+    { args: [[1, 3], 3], expected: 1 },
+    { args: [[1, 3], 1], expected: 0 },
+    { args: [[2, 4, 6, 8, 10, 12, 14], 14], expected: 6 },
+    { args: [[2, 4, 6, 8, 10, 12, 14], 1], expected: -1 },
+    { args: [[2, 4, 6, 8, 10, 12, 14], 15], expected: -1 },
+    { args: [[-10000, 10000], 10000], expected: 1 },
+  ],
+  solutions: {
+    javascript: lines(
+      'function search(nums, target) {',
+      '  let low = 0;',
+      '  let high = nums.length - 1;',
+      '  while (low <= high) {',
+      '    const mid = (low + high) >> 1;',
+      '    if (nums[mid] === target) return mid;',
+      '    if (nums[mid] < target) low = mid + 1;',
+      '    else high = mid - 1;',
+      '  }',
+      '  return -1;',
+      '}',
+    ),
+    python: lines(
+      'import bisect',
+      '',
+      '',
+      'class Solution:',
+      '    def search(self, nums: list[int], target: int) -> int:',
+      '        index = bisect.bisect_left(nums, target)',
+      '        return index if index < len(nums) and nums[index] == target else -1',
+    ),
+  },
+};

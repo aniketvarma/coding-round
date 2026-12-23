@@ -1,0 +1,65 @@
+import { type BankProblem, lines } from '../bank-problem.js';
+
+export const lastStoneWeight: BankProblem = {
+  slug: 'last-stone-weight',
+  title: 'Last Stone Weight',
+  difficulty: 'easy',
+  topic: 'heap',
+  functionName: 'lastStoneWeight',
+  params: [{ name: 'stones', type: 'int[]' }],
+  returns: 'int',
+  statement: lines(
+    "You have a pile of stones, and `stones[i]` is the weight of stone `i`. Each turn, take the two heaviest stones, with weights `x <= y`, and smash them together. If `x == y`, both are destroyed. Otherwise the stone of weight `x` is destroyed, and the other one's weight becomes `y - x`.",
+    '',
+    'Keep going until at most one stone is left. Return its weight, or `0` if no stones remain.',
+  ),
+  constraints: ['`1 <= stones.length <= 30`', '`1 <= stones[i] <= 1000`'],
+  examples: [
+    {
+      test: 0,
+      explanation:
+        'Smash 8 and 7 into a stone of 1, then 4 and 2 into 2, then 2 and 1 into 1, then 1 and 1 into nothing. One stone of weight 1 is left.',
+    },
+    { test: 1 },
+  ],
+  tests: [
+    { args: [[2, 7, 4, 1, 8, 1]], expected: 1 },
+    { args: [[1]], expected: 1 },
+    { args: [[3, 3]], expected: 0 },
+    { args: [[10, 4]], expected: 6 },
+    { args: [[1, 1, 1]], expected: 1 },
+    { args: [[2, 2, 2, 2]], expected: 0 },
+    { args: [[9, 3, 2, 10]], expected: 0 },
+    { args: [[1000, 1, 1000]], expected: 1 },
+    { args: [[31, 26, 33, 21, 40]], expected: 9 },
+  ],
+  solutions: {
+    javascript: lines(
+      'function lastStoneWeight(stones) {',
+      '  const pile = [...stones];',
+      '  while (pile.length > 1) {',
+      '    pile.sort((a, b) => a - b);',
+      '    const y = pile.pop();',
+      '    const x = pile.pop();',
+      '    if (x !== y) pile.push(y - x);',
+      '  }',
+      '  return pile.length === 0 ? 0 : pile[0];',
+      '}',
+    ),
+    python: lines(
+      'import heapq',
+      '',
+      '',
+      'class Solution:',
+      '    def lastStoneWeight(self, stones: list[int]) -> int:',
+      '        heap = [-stone for stone in stones]',
+      '        heapq.heapify(heap)',
+      '        while len(heap) > 1:',
+      '            y = -heapq.heappop(heap)',
+      '            x = -heapq.heappop(heap)',
+      '            if x != y:',
+      '                heapq.heappush(heap, -(y - x))',
+      '        return -heap[0] if heap else 0',
+    ),
+  },
+};

@@ -9,6 +9,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { ProblemsService } from '../problems/index.js';
 import { SubmissionsRepository } from './submissions.repository.js';
 import type {
+  AcceptedCode,
   CreateSubmissionRequest,
   SubmissionStatus,
 } from './submissions.dto.js';
@@ -82,5 +83,26 @@ export class SubmissionsService {
     }
 
     return submission;
+  }
+
+  async listSolvedProblems(userId: string): Promise<{ problemSlug: string }[]> {
+    const problemIds =
+      await this.submissionsRepository.findSolvedProblemIds(userId);
+    const slugs = await this.problemsService.findSlugsByIds(problemIds);
+    return slugs.map((problemSlug) => ({ problemSlug }));
+  }
+
+  // An unsolved problem is an empty list, but a slug no problem has is a 404, as on GET /problems/:slug.
+  async listLatestAcceptedCode(
+    userId: string,
+    problemSlug: string,
+  ): Promise<AcceptedCode[]> {
+    const problemId = await this.problemsService.findIdBySlug(problemSlug);
+
+    if (problemId === undefined) {
+      throw new NotFoundException(`Problem '${problemSlug}' was not found`);
+    }
+
+    return this.submissionsRepository.findLatestAcceptedCode(userId, problemId);
   }
 }

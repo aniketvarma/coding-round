@@ -8,6 +8,7 @@ import {
   StandardSchemaSerializerInterceptor,
 } from '@nestjs/common';
 import { DatabaseModule } from './platform/database/database.module.js';
+import { FrontendModule } from './platform/frontend/frontend.module.js';
 import { HealthModule } from './platform/health/health.module.js';
 import { ProblemsModule } from './modules/problems/index.js';
 import { SubmissionsModule } from './modules/submissions/index.js';
@@ -29,6 +30,8 @@ import { AuthModule } from './modules/auth/index.js';
     SubmissionsModule,
     AuthModule,
     QueueConnectionModule,
+    // Its catch-all route is added after the controllers' routes, so it only ever sees paths no controller claims.
+    FrontendModule,
   ],
   controllers: [],
 
