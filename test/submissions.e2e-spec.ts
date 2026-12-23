@@ -57,21 +57,21 @@ describe('submissions', () => {
 
   function submit(cookie: string, body: object = validBody): request.Test {
     return request(app.getHttpServer())
-      .post('/submissions')
+      .post('/api/submissions')
       .set('Cookie', cookie)
       .send(body);
   }
 
   function read(cookie: string, id: string): request.Test {
     return request(app.getHttpServer())
-      .get(`/submissions/${id}`)
+      .get(`/api/submissions/${id}`)
       .set('Cookie', cookie);
   }
 
   it('answers 401 to a POST without a session cookie', async () => {
     // A valid body, so only the missing session can be the reason for the 401.
     const response = await request(app.getHttpServer())
-      .post('/submissions')
+      .post('/api/submissions')
       .send(validBody);
 
     expect(response.status).toBe(401);
@@ -85,7 +85,7 @@ describe('submissions', () => {
       data: { id: expect.any(String), status: 'queued' },
     });
     const { id } = response.body.data;
-    expect(response.headers.location).toBe(`/submissions/${id}`);
+    expect(response.headers.location).toBe(`/api/submissions/${id}`);
 
     const own = await read(ada, id);
 

@@ -23,6 +23,7 @@ import {
 } from '@nestjs/swagger';
 
 import { AuthGuard, CurrentUser, type User } from '../auth/index.js';
+import { API_PREFIX } from '../../platform/http/api-prefix.js';
 
 import {
   type CreateSubmissionRequest,
@@ -66,7 +67,7 @@ export class SubmissionsController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<CreateSubmissionResponse> {
     const submission = await this.submissionsService.create(body, user.id);
-    res.location(`/submissions/${submission.id}`);
+    res.location(`/${API_PREFIX}/submissions/${submission.id}`);
     return { data: submission };
   }
 

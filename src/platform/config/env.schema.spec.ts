@@ -6,8 +6,8 @@ const validEnv = {
   CODE_RUNNER: 'fake',
   GOOGLE_CLIENT_ID: 'test-client-id',
   GOOGLE_CLIENT_SECRET: 'test-client-secret',
-  GOOGLE_REDIRECT_URI: 'http://localhost:3000/auth/google/callback',
-  LOGIN_REDIRECT_URL: 'http://localhost:3000/auth/me',
+  GOOGLE_REDIRECT_URI: 'http://localhost:5173/api/auth/google/callback',
+  LOGIN_REDIRECT_URL: 'http://localhost:5173/',
 };
 
 function failingPaths(input: Record<string, string>): string[] {
@@ -70,6 +70,7 @@ describe('envSchema', () => {
         NODE_ENV: 'development',
         PORT: 3000,
         CORS_ORIGINS: ['http://localhost:5173'],
+        FRONTEND_DIR: 'frontend/dist',
       });
     });
 

@@ -45,7 +45,7 @@ const validParentheses: ProblemFixture = {
   ],
 };
 
-describe('GET /problems/:slug', () => {
+describe('GET /api/problems/:slug', () => {
   let app: INestApplication;
   let sql: Database;
 
@@ -67,7 +67,7 @@ describe('GET /problems/:slug', () => {
     await insertProblem(sql, validParentheses);
 
     const response = await request(app.getHttpServer()).get(
-      '/problems/two-sum',
+      '/api/problems/two-sum',
     );
 
     expect(response.status).toBe(200);
@@ -90,7 +90,7 @@ describe('GET /problems/:slug', () => {
     await insertProblem(sql, validParentheses);
 
     const response = await request(app.getHttpServer()).get(
-      '/problems/two-sum',
+      '/api/problems/two-sum',
     );
 
     expect(response.status).toBe(404);
@@ -98,7 +98,7 @@ describe('GET /problems/:slug', () => {
 
   it('returns 400 for a malformed slug', async () => {
     const response = await request(app.getHttpServer()).get(
-      '/problems/Two-Sum',
+      '/api/problems/Two-Sum',
     );
 
     expect(response.status).toBe(400);
