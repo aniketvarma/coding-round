@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { envSchema } from './platform/config/env.schema.js';
 import { APP_PIPE, APP_INTERCEPTOR } from '@nestjs/core';
 import {
@@ -20,6 +21,8 @@ import { AuthModule } from './modules/auth/index.js';
       ignoreEnvFile: process.env.NODE_ENV === 'test',
       validationSchema: envSchema,
     }),
+    // Once, here: each extra forRoot() would run every @Interval in the app one more time.
+    ScheduleModule.forRoot(),
     DatabaseModule,
     HealthModule,
     ProblemsModule,
