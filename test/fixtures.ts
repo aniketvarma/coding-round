@@ -1,10 +1,13 @@
 import { hashToken, randomToken } from '../src/modules/auth/index.js';
+import type { Topic } from '../src/modules/problems/index.js';
 import type { Database } from '../src/platform/database/database.js';
 
 export type ProblemFixture = {
   slug: string;
   title: string;
   difficulty: 'easy' | 'medium' | 'hard';
+  // Defaults to the first topic, for tests that don't care which one.
+  topic?: Topic;
   description: string;
   functionName: string;
   languages: {
@@ -49,8 +52,8 @@ export async function insertProblem(
   problem: ProblemFixture,
 ): Promise<void> {
   const [{ id }] = await sql<{ id: number }[]>`
-    INSERT INTO problems (slug, title, difficulty, description, function_name)
-    VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}, ${problem.description}, ${problem.functionName})
+    INSERT INTO problems (slug, title, difficulty, topic, description, function_name)
+    VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}, ${problem.topic ?? 'arrays_hashing'}, ${problem.description}, ${problem.functionName})
     RETURNING id
   `;
 

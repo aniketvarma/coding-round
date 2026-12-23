@@ -23,7 +23,8 @@ export class ProblemsController {
   @Get()
   @SerializeOptions({ schema: problemListResponseSchema })
   @ApiOkResponse({
-    description: 'Every problem, in the order they were added.',
+    description:
+      'Every problem, grouped by topic in the order the list shows them, then in the order they were added.',
     standardSchema: problemListResponseSchema,
   })
   async list(): Promise<ProblemListResponse> {

@@ -1,0 +1,63 @@
+import { type BankProblem, lines } from '../bank-problem.js';
+
+export const kthLargestElementInAnArray: BankProblem = {
+  slug: 'kth-largest-element-in-an-array',
+  title: 'Kth Largest Element in an Array',
+  difficulty: 'medium',
+  topic: 'heap',
+  functionName: 'findKthLargest',
+  params: [
+    { name: 'nums', type: 'int[]' },
+    { name: 'k', type: 'int' },
+  ],
+  returns: 'int',
+  statement: lines(
+    'Given an integer array `nums` and an integer `k`, return the `k`th largest element: the one that would be at position `k` if you sorted `nums` from largest to smallest. Repeated values count separately, so in `[3,3,1]` the 2nd largest element is `3`.',
+    '',
+    'Try to do better than sorting the whole array.',
+  ),
+  constraints: [
+    '`1 <= k <= nums.length <= 10^5`',
+    '`-10^4 <= nums[i] <= 10^4`',
+  ],
+  examples: [{ test: 0 }, { test: 1 }],
+  tests: [
+    { args: [[3, 2, 1, 5, 6, 4], 2], expected: 5 },
+    { args: [[3, 2, 3, 1, 2, 4, 5, 5, 6], 4], expected: 4 },
+    { args: [[1], 1], expected: 1 },
+    { args: [[2, 1], 2], expected: 1 },
+    { args: [[3, 3, 1], 2], expected: 3 },
+    { args: [[-1, -2, -3], 1], expected: -1 },
+    { args: [[7, 7, 7, 7], 3], expected: 7 },
+    { args: [[5, 9, 1, 8, 2, 7, 3, 6, 4], 5], expected: 5 },
+    { args: [[10000, -10000, 0], 3], expected: -10000 },
+  ],
+  solutions: {
+    javascript: lines(
+      'function findKthLargest(nums, k) {',
+      '  const counts = new Map();',
+      '  for (const num of nums) counts.set(num, (counts.get(num) ?? 0) + 1);',
+      '  const values = [...counts.keys()].sort((a, b) => b - a);',
+      '  let remaining = k;',
+      '  for (const value of values) {',
+      '    remaining -= counts.get(value);',
+      '    if (remaining <= 0) return value;',
+      '  }',
+      '  return values[values.length - 1];',
+      '}',
+    ),
+    python: lines(
+      'import heapq',
+      '',
+      '',
+      'class Solution:',
+      '    def findKthLargest(self, nums: list[int], k: int) -> int:',
+      '        smallest_of_top = nums[:k]',
+      '        heapq.heapify(smallest_of_top)',
+      '        for num in nums[k:]:',
+      '            if num > smallest_of_top[0]:',
+      '                heapq.heapreplace(smallest_of_top, num)',
+      '        return smallest_of_top[0]',
+    ),
+  },
+};

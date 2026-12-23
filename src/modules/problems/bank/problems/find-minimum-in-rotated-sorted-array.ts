@@ -1,0 +1,67 @@
+import { type BankProblem, lines } from '../bank-problem.js';
+
+export const findMinimumInRotatedSortedArray: BankProblem = {
+  slug: 'find-minimum-in-rotated-sorted-array',
+  title: 'Find Minimum in Rotated Sorted Array',
+  difficulty: 'medium',
+  topic: 'binary_search',
+  functionName: 'findMin',
+  params: [{ name: 'nums', type: 'int[]' }],
+  returns: 'int',
+  statement: lines(
+    'An ascending array of distinct integers was rotated some number of times, possibly zero: rotating `[a0, a1, ..., an-1]` once gives `[an-1, a0, ..., an-2]`.',
+    '',
+    'Given the rotated array `nums`, return its smallest element in O(log n) time.',
+  ),
+  constraints: [
+    '`1 <= nums.length <= 5000`',
+    '`-5000 <= nums[i] <= 5000`',
+    'The values in `nums` are distinct.',
+  ],
+  examples: [
+    { test: 0 },
+    {
+      test: 2,
+      explanation: 'It was rotated four times, back to its original order.',
+    },
+  ],
+  tests: [
+    { args: [[3, 4, 5, 1, 2]], expected: 1 },
+    { args: [[4, 5, 6, 7, 0, 1, 2]], expected: 0 },
+    { args: [[11, 13, 15, 17]], expected: 11 },
+    { args: [[1]], expected: 1 },
+    { args: [[2, 1]], expected: 1 },
+    { args: [[1, 2]], expected: 1 },
+    { args: [[5, 1, 2, 3, 4]], expected: 1 },
+    { args: [[2, 3, 4, 5, 1]], expected: 1 },
+    { args: [[-3, -2, -1, -5, -4]], expected: -5 },
+  ],
+  solutions: {
+    javascript: lines(
+      'function findMin(nums) {',
+      '  let low = 0;',
+      '  let high = nums.length - 1;',
+      '  while (low < high) {',
+      '    const mid = (low + high) >> 1;',
+      '    if (nums[mid] > nums[high]) low = mid + 1;',
+      '    else high = mid;',
+      '  }',
+      '  return nums[low];',
+      '}',
+    ),
+    python: lines(
+      'class Solution:',
+      '    def findMin(self, nums: list[int]) -> int:',
+      '        low, high = 0, len(nums) - 1',
+      '        while low < high:',
+      '            if nums[low] < nums[high]:',
+      '                return nums[low]',
+      '            mid = (low + high) // 2',
+      '            if nums[mid] >= nums[low]:',
+      '                low = mid + 1',
+      '            else:',
+      '                high = mid',
+      '        return nums[low]',
+    ),
+  },
+};

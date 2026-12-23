@@ -14,6 +14,7 @@ const twoSum: ProblemFixture = {
   functionName: 'twoSum',
   title: 'Two Sum',
   difficulty: 'easy',
+  topic: 'arrays_hashing',
   description: 'Find two numbers that add up to the target.',
   languages: [
     {
@@ -35,12 +36,30 @@ const validParentheses: ProblemFixture = {
   functionName: 'isValid',
   title: 'Valid Parentheses',
   difficulty: 'medium',
+  topic: 'stack',
   description: 'Check that every bracket is closed.',
   languages: [
     {
       language: 'python',
       starterCode: 'def is_valid(): pass',
       referenceSolution: 'SECRET-VP',
+    },
+  ],
+};
+
+// Same topic as Two Sum, so the list test can check the order inside a topic.
+const containsDuplicate: ProblemFixture = {
+  slug: 'contains-duplicate',
+  functionName: 'containsDuplicate',
+  title: 'Contains Duplicate',
+  difficulty: 'easy',
+  topic: 'arrays_hashing',
+  description: 'Check whether any value repeats.',
+  languages: [
+    {
+      language: 'python',
+      starterCode: 'def contains_duplicate(): pass',
+      referenceSolution: 'SECRET-CD',
     },
   ],
 };
@@ -76,6 +95,7 @@ describe('GET /api/problems/:slug', () => {
         slug: 'two-sum',
         title: 'Two Sum',
         difficulty: 'easy',
+        topic: 'arrays_hashing',
         description: 'Find two numbers that add up to the target.',
         languages: [
           { language: 'javascript', starterCode: 'function twoSum() {}' },
@@ -122,10 +142,12 @@ describe('GET /api/problems', () => {
     await truncateProblems(sql);
   });
 
-  it('lists every problem in the order added, with only slug, title and difficulty', async () => {
-    // Added in reverse alphabetical order, so the result can only match if the query orders by id.
+  it('lists every problem by topic, then in the order added, with only slug, title, difficulty and topic', async () => {
+    // Added in neither topic order nor alphabetical order: Valid Parentheses (stack) first, then two Arrays &
+    // Hashing problems with Two Sum added before Contains Duplicate.
     await insertProblem(sql, validParentheses);
     await insertProblem(sql, twoSum);
+    await insertProblem(sql, containsDuplicate);
 
     const response = await request(app.getHttpServer()).get('/api/problems');
 
@@ -134,11 +156,23 @@ describe('GET /api/problems', () => {
     expect(response.body).toEqual({
       data: [
         {
+          slug: 'two-sum',
+          title: 'Two Sum',
+          difficulty: 'easy',
+          topic: 'arrays_hashing',
+        },
+        {
+          slug: 'contains-duplicate',
+          title: 'Contains Duplicate',
+          difficulty: 'easy',
+          topic: 'arrays_hashing',
+        },
+        {
           slug: 'valid-parentheses',
           title: 'Valid Parentheses',
           difficulty: 'medium',
+          topic: 'stack',
         },
-        { slug: 'two-sum', title: 'Two Sum', difficulty: 'easy' },
       ],
     });
   });

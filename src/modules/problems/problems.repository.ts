@@ -4,18 +4,19 @@ import type {
   Language,
   ProblemDetail,
   ProblemSummary,
+  Topic,
 } from './problems.dto.js';
 import type { JudgeSpec } from './problems.dto.js';
 @Injectable()
 export class ProblemsRepository {
   constructor(@Inject(DATABASE) private readonly sql: Database) {}
 
-  // In the order the problems were added, which is the order the seed lists them in.
+  // Grouped by topic in the list's order (the enum's), then in the order the problems were added.
   async findAllSummaries(): Promise<ProblemSummary[]> {
     return this.sql<ProblemSummary[]>`
-      SELECT slug, title, difficulty
+      SELECT slug, title, difficulty, topic
       FROM problems
-      ORDER BY id
+      ORDER BY topic, id
     `;
   }
 
@@ -46,10 +47,11 @@ export class ProblemsRepository {
         slug: string;
         title: string;
         difficulty: 'easy' | 'medium' | 'hard';
+        topic: Topic;
         description: string;
       }[]
     >`
-      SELECT id, slug, title, difficulty, description
+      SELECT id, slug, title, difficulty, topic, description
       FROM problems
       WHERE slug = ${slug}
     `;
@@ -70,6 +72,7 @@ export class ProblemsRepository {
       slug: problem.slug,
       title: problem.title,
       difficulty: problem.difficulty,
+      topic: problem.topic,
       description: problem.description,
       languages,
     };

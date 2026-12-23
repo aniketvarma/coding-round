@@ -24,6 +24,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Every reference solution against its tests, with the runner's node and python3.
+      - run: npm run test:problems
       - run: npm run test:e2e
       - run: npm run build
 
