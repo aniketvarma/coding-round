@@ -1,0 +1,43 @@
+{
+  "containerPort": 3000,
+  "awsLogsConfiguration": {
+    "logGroup": "/aws/ecs/default/ai-mock-interview-c150",
+    "logStreamPrefix": "ecs"
+  },
+  "environment": [
+    {
+      "name": "REDIS_URL",
+      "value": "rediss://master.ai-mock-interview-redis.so5dix.apse2.cache.amazonaws.com:6379"
+    },
+    {
+      "name": "CODE_RUNNER",
+      "value": "onlinecompiler"
+    },
+    {
+      "name": "GOOGLE_CLIENT_ID",
+      "value": "884095477444-g1sg1tf553elabj5lf69p8k1rpva8m11.apps.googleusercontent.com"
+    },
+    {
+      "name": "GOOGLE_REDIRECT_URI",
+      "value": "https://dsacurated.dev/api/auth/google/callback"
+    },
+    {
+      "name": "LOGIN_REDIRECT_URL",
+      "value": "https://dsacurated.dev/"
+    }
+  ],
+  "secrets": [
+    {
+      "name": "DATABASE_URL",
+      "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:236843345425:secret:ai-mock-interview/database-url-hXrcMU"
+    },
+    {
+      "name": "GOOGLE_CLIENT_SECRET",
+      "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:236843345425:secret:ai-mock-interview/google-client-secret-5NtShW"
+    },
+    {
+      "name": "ONLINECOMPILER_API_KEY",
+      "valueFrom": "arn:aws:secretsmanager:ap-southeast-2:236843345425:secret:ai-mock-interview/onlinecompiler-api-key-xNDaCW"
+    }
+  ]
+}

@@ -28,6 +28,14 @@ Some of these exist only after their plan task is done.
 - `npm run test:problems`: runs every reference solution in the problem bank against its tests, through the judge's own driver, with the local `node` and `python3`
 - Frontend, from `frontend/`: `npm run dev` (Vite on port 5173, forwarding `/api` to the API on 3000), `npm run lint`, `npm test`, `npm run build` (type-checks, then writes `frontend/dist`, which the API serves when it exists)
 
+## Production
+
+- The site runs at https://dsacurated.dev on AWS (Sydney): one ECS Express Mode service, RDS Postgres and ElastiCache Valkey. DNS is at Cloudflare.
+- Merging to `main` deploys while the GitHub variable `SERVICE_LIVE` is `true`. CI builds the image, runs the release task (migrations, then the problem bank), and rolls out the new version over several minutes.
+- The old version keeps serving during a deploy, so a migration must not break the code that's already live. Add first; rename or remove in a later deploy, once nothing uses the old form.
+- The app's production settings are in `deploy/app-container.json`, sent in full on every deploy. Add a new required variable from `env.schema.ts` there too, or the new version can't start and AWS keeps the old one. The file holds only the ARNs of secrets; the values live in Secrets Manager.
+- This repo and its CI logs are public, so the workflow never prints a task's output or a secret.
+
 ## Conventions
 
 - ESM: relative imports end in `.js`, even though the files are `.ts`.
@@ -41,7 +49,7 @@ Some of these exist only after their plan task is done.
 - Success responses use `{ data, meta? }`. Errors are planned as RFC 9457 Problem Details (`application/problem+json`), but that work is deferred, so Nest's default error body applies until then.
 - Queries are raw SQL in postgres.js `sql` templates, which send values as parameters. Never build SQL by joining strings. SafeQL checks queries against the dev database once it's set up (plan Task 7).
 - API reads select explicit columns and never select secret columns such as `reference_solution`.
-- Problems live in `src/modules/problems/bank/problems/<slug>.ts`, one file each, listed in `bank/index.ts` in topic order; `npm run db:seed` loads them, updating existing ones by slug. Starter code and each statement's examples are generated from the problem's `params` and `tests` (`bank/compose.ts`), so never write them by hand. Every expected answer must have exactly one correct form, because the judge compares printed text, and numbers must be integers below 2^53, because Python prints `2.0` where JavaScript prints `2`. After adding or changing a problem, run `npm run test:problems`.
+- Problems live in `src/modules/problems/bank/problems/<slug>.ts`, one file each, listed in `bank/index.ts` in topic order; `npm run db:seed` loads them, updating existing ones by slug, and every production deploy does the same. Starter code and each statement's examples are generated from the problem's `params` and `tests` (`bank/compose.ts`), so never write them by hand. Every expected answer must have exactly one correct form, because the judge compares printed text, and numbers must be integers below 2^53, because Python prints `2.0` where JavaScript prints `2`. After adding or changing a problem, run `npm run test:problems`.
 - Migrations are plain SQL files run by dbmate, with `-- migrate:up` and `-- migrate:down` sections. Never edit a migration that has already run; write a new one. Add each new module's `migrations/` folder to the `db:migrate` script with another `-d`, and to the Dockerfile's `COPY` lines.
 - Locally, `DATABASE_URL` ends in `?sslmode=disable`, because dbmate requires TLS by default and the Docker database has none. `db:migrate` passes `--no-dump-schema` because the dump needs a `pg_dump` at least as new as Postgres 18, and the local one is older.
 - `UPDATE` statements set `updated_at = now()` themselves; no trigger does it.
