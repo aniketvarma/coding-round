@@ -104,3 +104,49 @@ describe('GET /api/problems/:slug', () => {
     expect(response.status).toBe(400);
   });
 });
+
+describe('GET /api/problems', () => {
+  let app: INestApplication;
+  let sql: Database;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+    sql = app.get(DATABASE);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(async () => {
+    await truncateProblems(sql);
+  });
+
+  it('lists every problem in the order added, with only slug, title and difficulty', async () => {
+    // Added in reverse alphabetical order, so the result can only match if the query orders by id.
+    await insertProblem(sql, validParentheses);
+    await insertProblem(sql, twoSum);
+
+    const response = await request(app.getHttpServer()).get('/api/problems');
+
+    expect(response.status).toBe(200);
+    // toEqual, not toMatchObject: a description, starter code or solution in a row fails the test.
+    expect(response.body).toEqual({
+      data: [
+        {
+          slug: 'valid-parentheses',
+          title: 'Valid Parentheses',
+          difficulty: 'medium',
+        },
+        { slug: 'two-sum', title: 'Two Sum', difficulty: 'easy' },
+      ],
+    });
+  });
+
+  it('returns an empty list when there are no problems', async () => {
+    const response = await request(app.getHttpServer()).get('/api/problems');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: [] });
+  });
+});

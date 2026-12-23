@@ -1,10 +1,42 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE, type Database } from '../../platform/database/database.js';
-import type { Language, ProblemDetail } from './problems.dto.js';
+import type {
+  Language,
+  ProblemDetail,
+  ProblemSummary,
+} from './problems.dto.js';
 import type { JudgeSpec } from './problems.dto.js';
 @Injectable()
 export class ProblemsRepository {
   constructor(@Inject(DATABASE) private readonly sql: Database) {}
+
+  // In the order the problems were added, which is the order the seed lists them in.
+  async findAllSummaries(): Promise<ProblemSummary[]> {
+    return this.sql<ProblemSummary[]>`
+      SELECT slug, title, difficulty
+      FROM problems
+      ORDER BY id
+    `;
+  }
+
+  async findIdBySlug(slug: string): Promise<number | undefined> {
+    const [problem] = await this.sql<{ id: number }[]>`
+      SELECT id
+      FROM problems
+      WHERE slug = ${slug}
+    `;
+    return problem?.id;
+  }
+
+  // Submissions store problem ids; the API speaks slugs, so the submissions module maps them through here.
+  async findSlugsByIds(ids: number[]): Promise<{ slug: string }[]> {
+    return this.sql<{ slug: string }[]>`
+      SELECT slug
+      FROM problems
+      WHERE id = ANY(${ids}::int[])
+      ORDER BY id
+    `;
+  }
 
   // Selects public columns only, so reference_solution never leaves the database on this path.
   async findPublicBySlug(slug: string): Promise<ProblemDetail | undefined> {

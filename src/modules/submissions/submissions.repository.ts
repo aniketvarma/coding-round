@@ -1,7 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE, type Database } from '../../platform/database/database.js';
 import type { Language } from '../problems/index.js';
-import type { SubmissionDetail, SubmissionStatus } from './submissions.dto.js';
+import type {
+  AcceptedCode,
+  SubmissionDetail,
+  SubmissionStatus,
+} from './submissions.dto.js';
 import type { RunResult } from './code-runner/code-runner.js';
 
 @Injectable()
@@ -77,6 +81,31 @@ export class SubmissionsRepository {
     WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
   `;
     return submission;
+  }
+
+  // Both reads below filter on verdict = 'accepted' and one user, which is exactly what the partial index holds.
+  async findSolvedProblemIds(userId: string): Promise<number[]> {
+    const rows = await this.sql<{ problemId: number }[]>`
+      SELECT DISTINCT problem_id AS "problemId"
+      FROM submissions
+      WHERE user_id = ${userId}::uuid AND verdict = 'accepted'
+    `;
+    return rows.map((row) => row.problemId);
+  }
+
+  // DISTINCT ON keeps the first row of each language in ORDER BY order, which is the newest.
+  async findLatestAcceptedCode(
+    userId: string,
+    problemId: number,
+  ): Promise<AcceptedCode[]> {
+    return this.sql<AcceptedCode[]>`
+      SELECT DISTINCT ON (language) language, code
+      FROM submissions
+      WHERE user_id = ${userId}::uuid
+        AND problem_id = ${problemId}
+        AND verdict = 'accepted'
+      ORDER BY language, created_at DESC
+    `;
   }
 
   // Unfinished rows nothing has touched for a while; the relay asks BullMQ what became of their jobs.

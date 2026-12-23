@@ -62,3 +62,33 @@ export async function insertProblem(
     `;
   }
 }
+
+// An already-judged submission, written straight to the table, so a test sets its verdict and age without
+// waiting for the worker.
+export async function insertJudgedSubmission(
+  sql: Database,
+  submission: {
+    googleSub: string;
+    problemSlug: string;
+    language: 'javascript' | 'python';
+    code: string;
+    verdict:
+      'accepted' | 'wrong_answer' | 'runtime_error' | 'time_limit_exceeded';
+    // How long ago it was sent, so a test can say which of two submissions is newer.
+    minutesAgo: number;
+  },
+): Promise<void> {
+  await sql`
+    INSERT INTO submissions (user_id, problem_id, language, code, status, verdict, created_at)
+    VALUES (
+      (SELECT id FROM users WHERE google_sub = ${submission.googleSub}),
+      (SELECT id FROM problems WHERE slug = ${submission.problemSlug}),
+      ${submission.language},
+      ${submission.code},
+      'completed',
+      ${submission.verdict},
+      now() - make_interval(mins => ${submission.minutesAgo})
+    )
+  `;
+}
+

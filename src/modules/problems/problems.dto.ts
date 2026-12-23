@@ -24,6 +24,17 @@ export const problemDetailSchema = z.object({
   ),
 });
 
+// One row of the problem list: enough to show and link to it, nothing a list doesn't need.
+export const problemSummarySchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  difficulty: difficultySchema,
+});
+
+export const problemListResponseSchema = z.object({
+  data: z.array(problemSummarySchema),
+});
+
 // What the judge needs, shared with the submissions module only. Never part of an HTTP response.
 export type JudgeSpec = {
   functionName: string;
@@ -38,3 +49,5 @@ export type Difficulty = z.infer<typeof difficultySchema>;
 export type Language = z.infer<typeof languageSchema>;
 export type ProblemDetail = z.infer<typeof problemDetailSchema>;
 export type ProblemResponse = z.infer<typeof problemResponseSchema>;
+export type ProblemSummary = z.infer<typeof problemSummarySchema>;
+export type ProblemListResponse = z.infer<typeof problemListResponseSchema>;

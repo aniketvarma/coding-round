@@ -49,6 +49,20 @@ export const submissionResponseSchema = z.object({
 
 export const submissionIdSchema = z.uuid('Must be a UUID.');
 
+// Solved means at least one accepted submission, in any language.
+export const solvedProblemsResponseSchema = z.object({
+  data: z.array(z.object({ problemSlug: z.string() })),
+});
+
+export const acceptedCodeQuerySchema = z.object({
+  problemSlug: problemsSlugSchema,
+});
+
+// The newest accepted code in each language, so the editor can open on it. Empty if the problem isn't solved.
+export const acceptedCodeResponseSchema = z.object({
+  data: z.array(z.object({ language: languageSchema, code: z.string() })),
+});
+
 export type Verdict = z.infer<typeof verdictSchema>;
 
 export type CreateSubmissionRequest = z.infer<
@@ -61,3 +75,10 @@ export type SubmissionStatus = z.infer<typeof submissionStatusSchema>;
 
 export type SubmissionDetail = z.infer<typeof submissionDetailSchema>;
 export type SubmissionResponse = z.infer<typeof submissionResponseSchema>;
+
+export type SolvedProblemsResponse = z.infer<
+  typeof solvedProblemsResponseSchema
+>;
+export type AcceptedCodeQuery = z.infer<typeof acceptedCodeQuerySchema>;
+export type AcceptedCodeResponse = z.infer<typeof acceptedCodeResponseSchema>;
+export type AcceptedCode = AcceptedCodeResponse['data'][number];
