@@ -13,6 +13,7 @@ export class FakeCodeRunner implements CodeRunner {
       passedCount: request.tests.length,
       totalCount: request.tests.length,
       errorMessage: null,
+      failedTest: null,
     };
   }
 }

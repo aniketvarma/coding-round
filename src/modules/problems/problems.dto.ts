@@ -57,6 +57,8 @@ export const problemListResponseSchema = z.object({
 // What the judge needs, shared with the submissions module only. Never part of an HTTP response.
 export type JudgeSpec = {
   functionName: string;
+  // In order; labels a failing test's arguments. Empty for a problem the seed hasn't filled in.
+  paramNames: string[];
   // In run order; args is always a JSON array (a CHECK in the migration guarantees it).
   tests: { args: unknown; expected: unknown }[];
 };

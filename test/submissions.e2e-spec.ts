@@ -81,7 +81,7 @@ describe('submissions', () => {
     bob = await insertSignedInUser(sql, BOB);
   });
 
-  // Defaults for the fields most tests don't care about.
+  // Defaults for the fields most tests don't care about. Returns the submission's id.
   function judged(submission: {
     googleSub: string;
     problemSlug: string;
@@ -89,7 +89,8 @@ describe('submissions', () => {
     language?: 'javascript' | 'python';
     code?: string;
     minutesAgo?: number;
-  }): Promise<void> {
+    failedTest?: object;
+  }): Promise<string> {
     return insertJudgedSubmission(sql, {
       language: 'javascript',
       code: 'some code',
@@ -152,6 +153,47 @@ describe('submissions', () => {
     // Ada can read it, so Bob's 404 can only come from the owner check, not a missing row.
     expect((await read(ada, id)).status).toBe(200);
     expect((await read(bob, id)).status).toBe(404);
+  });
+
+  it('shows the first failing test of a judged submission, as stored when it was judged', async () => {
+    const failedTest = {
+      position: 2,
+      input: [
+        { name: 'nums', value: [3, 2, 4] },
+        { name: 'target', value: 6 },
+      ],
+      expected: [1, 2],
+      output: '[2,1]',
+      printed: 'checking 3',
+    };
+    const id = await judged({
+      googleSub: ADA,
+      problemSlug: 'two-sum',
+      verdict: 'wrong_answer',
+      failedTest,
+    });
+
+    const response = await read(ada, id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      status: 'completed',
+      verdict: 'wrong_answer',
+      failedTest,
+    });
+  });
+
+  it('has no failing test for an accepted submission', async () => {
+    const id = await judged({
+      googleSub: ADA,
+      problemSlug: 'two-sum',
+      verdict: 'accepted',
+    });
+
+    const response = await read(ada, id);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.failedTest).toBeNull();
   });
 
   it('answers 400 for an id that is not a UUID', async () => {

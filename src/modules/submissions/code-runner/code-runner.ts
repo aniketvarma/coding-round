@@ -18,6 +18,15 @@ export type RunResult = {
   passedCount: number;
   totalCount: number;
   errorMessage: string | null;
+  // The first test that didn't pass, or null if all passed or none ran (the code didn't compile).
+  failedTest: {
+    // 1-based, in the order the tests were sent.
+    position: number;
+    // What the function returned, as the driver printed it; null if it crashed or timed out first.
+    output: string | null;
+    // What the user's own code printed during that test, which the driver sends to stderr.
+    printed: string | null;
+  } | null;
 };
 
 // All the worker knows about running code, so the provider can change without touching the worker.

@@ -20,6 +20,7 @@ import {
   RunnerRateLimitedError,
   RunnerRejectedError,
 } from './code-runner/code-runner.js';
+import { snapshotFailedTest } from './failed-test.js';
 import { type JudgeJobData, SUBMISSIONS_QUEUE } from './submissions.queue.js';
 import { SubmissionsRepository } from './submissions.repository.js';
 
@@ -63,7 +64,11 @@ export class SubmissionsProcessor extends WorkerHost {
       functionName: spec.functionName,
       tests: spec.tests,
     });
-    await this.submissionsRepository.markCompleted(submissionId, result);
+    await this.submissionsRepository.markCompleted(
+      submissionId,
+      result,
+      snapshotFailedTest(spec, result.failedTest),
+    );
   }
 
   // Turns the runner's errors into BullMQ's: wait out a rate limit without using up a retry, and never retry a rejection.

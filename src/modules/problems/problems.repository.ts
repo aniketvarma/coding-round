@@ -93,8 +93,10 @@ export class ProblemsRepository {
 
   // For the judge only: test cases are secret, so no controller path may call this.
   async findJudgeSpec(problemId: number): Promise<JudgeSpec | undefined> {
-    const [problem] = await this.sql<{ functionName: string }[]>`
-      SELECT function_name AS "functionName"
+    const [problem] = await this.sql<
+      { functionName: string; paramNames: string[] }[]
+    >`
+      SELECT function_name AS "functionName", param_names AS "paramNames"
       FROM problems
       WHERE id = ${problemId}
     `;
@@ -109,6 +111,10 @@ export class ProblemsRepository {
       ORDER BY position
     `;
 
-    return { functionName: problem.functionName, tests };
+    return {
+      functionName: problem.functionName,
+      paramNames: problem.paramNames,
+      tests,
+    };
   }
 }

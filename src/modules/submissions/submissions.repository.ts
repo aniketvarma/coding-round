@@ -1,10 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DATABASE, type Database } from '../../platform/database/database.js';
 import type { Language } from '../problems/index.js';
-import type {
-  AcceptedCode,
-  SubmissionDetail,
-  SubmissionStatus,
+import {
+  type AcceptedCode,
+  type FailedTest,
+  failedTestSchema,
+  type SubmissionDetail,
+  type SubmissionStatus,
 } from './submissions.dto.js';
 import type { RunResult } from './code-runner/code-runner.js';
 
@@ -46,7 +48,14 @@ export class SubmissionsRepository {
   }
 
   // Only a running row takes a result, so a duplicate run can't overwrite a finished one.
-  async markCompleted(id: string, result: RunResult): Promise<void> {
+  async markCompleted(
+    id: string,
+    result: RunResult,
+    failedTest: FailedTest | null,
+  ): Promise<void> {
+    // ::text::jsonb: postgres.js would JSON-encode a jsonb parameter a second time, so Postgres parses the text.
+    const failedTestJson =
+      failedTest === null ? null : JSON.stringify(failedTest);
     await this.sql`
       UPDATE submissions
       SET status = 'completed',
@@ -54,6 +63,7 @@ export class SubmissionsRepository {
           passed_count = ${result.passedCount},
           total_count = ${result.totalCount},
           error_message = ${result.errorMessage},
+          failed_test = ${failedTestJson}::text::jsonb,
           updated_at = now()
       WHERE id = ${id}::uuid AND status = 'running'
     `;
@@ -72,15 +82,28 @@ export class SubmissionsRepository {
     id: string,
     userId: string,
   ): Promise<SubmissionDetail | undefined> {
-    const [submission] = await this.sql<SubmissionDetail[]>`
+    // failed_test comes back as text: SafeQL types jsonb as unknown, and this parses and checks it below.
+    const [submission] = await this.sql<
+      (Omit<SubmissionDetail, 'failedTest'> & { failedTest: string | null })[]
+    >`
     SELECT id, status, verdict,
            passed_count AS "passedCount",
            total_count AS "totalCount",
-           error_message AS "errorMessage"
+           error_message AS "errorMessage",
+           failed_test::text AS "failedTest"
     FROM submissions
     WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
   `;
-    return submission;
+    if (!submission) {
+      return undefined;
+    }
+    return {
+      ...submission,
+      failedTest:
+        submission.failedTest === null
+          ? null
+          : failedTestSchema.parse(JSON.parse(submission.failedTest)),
+    };
   }
 
   // Both reads below filter on verdict = 'accepted' and one user, which is exactly what the partial index holds.

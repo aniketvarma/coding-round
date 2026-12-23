@@ -8,6 +8,8 @@ export type ProblemFixture = {
   difficulty: 'easy' | 'medium' | 'hard';
   // Defaults to the first topic, for tests that don't care which one.
   topic?: Topic;
+  // Defaults to none, as for a problem the seed hasn't filled in.
+  paramNames?: string[];
   description: string;
   functionName: string;
   languages: {
@@ -52,8 +54,8 @@ export async function insertProblem(
   problem: ProblemFixture,
 ): Promise<void> {
   const [{ id }] = await sql<{ id: number }[]>`
-    INSERT INTO problems (slug, title, difficulty, topic, description, function_name)
-    VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}, ${problem.topic ?? 'arrays_hashing'}, ${problem.description}, ${problem.functionName})
+    INSERT INTO problems (slug, title, difficulty, topic, description, function_name, param_names)
+    VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}, ${problem.topic ?? 'arrays_hashing'}, ${problem.description}, ${problem.functionName}, ${problem.paramNames ?? []}::text[])
     RETURNING id
   `;
 
@@ -79,10 +81,15 @@ export async function insertJudgedSubmission(
       'accepted' | 'wrong_answer' | 'runtime_error' | 'time_limit_exceeded';
     // How long ago it was sent, so a test can say which of two submissions is newer.
     minutesAgo: number;
+    failedTest?: object;
   },
-): Promise<void> {
-  await sql`
-    INSERT INTO submissions (user_id, problem_id, language, code, status, verdict, created_at)
+): Promise<string> {
+  const failedTest =
+    submission.failedTest === undefined
+      ? null
+      : JSON.stringify(submission.failedTest);
+  const [{ id }] = await sql<{ id: string }[]>`
+    INSERT INTO submissions (user_id, problem_id, language, code, status, verdict, created_at, failed_test)
     VALUES (
       (SELECT id FROM users WHERE google_sub = ${submission.googleSub}),
       (SELECT id FROM problems WHERE slug = ${submission.problemSlug}),
@@ -90,8 +97,29 @@ export async function insertJudgedSubmission(
       ${submission.code},
       'completed',
       ${submission.verdict},
-      now() - make_interval(mins => ${submission.minutesAgo})
+      now() - make_interval(mins => ${submission.minutesAgo}),
+      ${failedTest}::text::jsonb
     )
+    RETURNING id
   `;
+  return id;
 }
 
+// The hidden tests the worker sends to the code runner, in run order.
+export async function insertTestCases(
+  sql: Database,
+  problemSlug: string,
+  tests: { args: unknown[]; expected: unknown }[],
+): Promise<void> {
+  for (const [index, test] of tests.entries()) {
+    await sql`
+      INSERT INTO problem_test_cases (problem_id, position, args, expected)
+      VALUES (
+        (SELECT id FROM problems WHERE slug = ${problemSlug}),
+        ${index + 1},
+        ${JSON.stringify(test.args)}::text::jsonb,
+        ${JSON.stringify(test.expected)}::text::jsonb
+      )
+    `;
+  }
+}

@@ -19,14 +19,15 @@ try {
     await sql.begin(async (sql) => {
       // The ::difficulty, ::topic and ::language casts are for SafeQL, which treats these parameters as text.
       const [row] = await sql<{ id: number }[]>`
-        INSERT INTO problems (slug, title, difficulty, topic, description, function_name)
-        VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}::difficulty, ${problem.topic}::topic, ${describeProblem(problem)}, ${problem.functionName})
+        INSERT INTO problems (slug, title, difficulty, topic, description, function_name, param_names)
+        VALUES (${problem.slug}, ${problem.title}, ${problem.difficulty}::difficulty, ${problem.topic}::topic, ${describeProblem(problem)}, ${problem.functionName}, ${problem.params.map((param) => param.name)}::text[])
         ON CONFLICT (slug) DO UPDATE
         SET title = EXCLUDED.title,
             difficulty = EXCLUDED.difficulty,
             topic = EXCLUDED.topic,
             description = EXCLUDED.description,
             function_name = EXCLUDED.function_name,
+            param_names = EXCLUDED.param_names,
             updated_at = now()
         RETURNING id
       `;
