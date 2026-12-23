@@ -39,6 +39,9 @@ export class GoogleOAuthClient implements GoogleClient {
       // openid brings the id_token with the user's permanent id (sub); email and profile add the email and name.
       // Basic scopes only, so Google doesn't need to review the app before anyone can sign in.
       scope: 'openid email profile',
+      // Google shows its account chooser every time. Without it, someone still signed in to Google goes straight
+      // back in after signing out here, with no chance to pick another account.
+      prompt: 'select_account',
       state,
     });
     return `${SIGN_IN_URL}?${params.toString()}`;
