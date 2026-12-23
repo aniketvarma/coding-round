@@ -19,5 +19,7 @@
     "strict": true,
     "strictPropertyInitialization": false,
     "types": ["vitest/globals", "node"]
-  }
+  },
+  // frontend/ is its own project with its own tsconfig.json and dependencies.
+  "exclude": ["node_modules", "dist", "frontend"]
 }

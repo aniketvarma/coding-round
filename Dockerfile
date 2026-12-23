@@ -1,3 +1,11 @@
+# Frontend stage: build the React app into the static files the API serves.
+FROM node:26-alpine AS frontend
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+RUN npm run build
+
 # Build stage: install everything and compile TypeScript.
 FROM node:26-alpine AS build
 WORKDIR /app
@@ -14,6 +22,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
+# Where FRONTEND_DIR's default, frontend/dist, points from this WORKDIR.
+COPY --from=frontend /app/frontend/dist ./frontend/dist
 COPY src/modules/problems/migrations ./src/modules/problems/migrations
 COPY src/modules/submissions/migrations ./src/modules/submissions/migrations
 COPY src/modules/auth/migrations ./src/modules/auth/migrations
