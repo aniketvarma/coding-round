@@ -31,7 +31,7 @@ Some of these exist only after their plan task is done.
 ## Production
 
 - The site runs at https://dsacurated.dev on AWS (Sydney): one ECS Express Mode service, RDS Postgres and ElastiCache Valkey. DNS is at Cloudflare.
-- Merging to `main` deploys while the GitHub variable `SERVICE_LIVE` is `true`. CI builds the image, runs the release task (migrations, then the problem bank), and rolls out the new version over several minutes.
+- Merging to `main` deploys while the GitHub variable `SERVICE_LIVE` is `true`, unless only Markdown files or the README's picture changed (`paths-ignore` in `ci.yml`). CI builds the image, runs the release task (migrations, then the problem bank), and rolls out the new version over several minutes.
 - The old version keeps serving during a deploy, so a migration must not break the code that's already live. Add first; rename or remove in a later deploy, once nothing uses the old form.
 - The app's production settings are in `deploy/app-container.json`, sent in full on every deploy. Add a new required variable from `env.schema.ts` there too, or the new version can't start and AWS keeps the old one. The file holds only the ARNs of secrets; the values live in Secrets Manager.
 - This repo and its CI logs are public, so the workflow never prints a task's output or a secret.

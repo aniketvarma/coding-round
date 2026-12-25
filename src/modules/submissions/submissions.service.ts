@@ -65,9 +65,9 @@ export class SubmissionsService {
         ),
       );
     } catch (error) {
-      // The row is saved, so the relay adds the job once Redis answers again; the client still gets its 202.
+      // The row is saved, so the reconciler adds the job once Redis answers again; the client still gets its 202.
       this.logger.warn(
-        `Couldn't queue submission ${submission.id}, leaving it to the relay: ${error instanceof Error ? error.message : String(error)}`,
+        `Couldn't queue submission ${submission.id}, leaving it to the reconciler: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
 

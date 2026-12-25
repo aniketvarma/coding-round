@@ -1,132 +1,125 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# DSA Curated
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+[![CI](https://github.com/aniketvarma/coding-round/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/aniketvarma/coding-round/actions/workflows/ci.yml)
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+A LeetCode-style practice site for coding interviews. Read a problem, write a solution in JavaScript or Python, and a judge runs it against hidden tests.
 
-## Description
+**Try it at [dsacurated.dev](https://dsacurated.dev).** Anyone can read the problems; submitting needs a Google sign-in.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+![The Two Sum problem beside a wrong solution. The judge shows the first failing test: its input, the expected answer, and what the code returned.](.github/readme/problem-page.png)
 
-## Project setup
+- **50 problems in 13 topics**, from arrays and hashing to graphs and dynamic programming.
+- **Failures you can learn from.** A wrong answer shows the first failing test: its input, the expected answer, and what your code returned and printed.
+- **Progress that stays.** The list marks what you've solved, and a solved problem opens on your latest accepted code.
 
-```bash
-$ npm install
+## Built with
+
+| Part | Tools |
+| --- | --- |
+| Backend | NestJS 12, TypeScript, PostgreSQL 18, postgres.js, dbmate, BullMQ, Zod |
+| Frontend | React 19, Vite, TanStack Query, CodeMirror 6 |
+| Tests | Vitest, Supertest, Testcontainers |
+| Production | Docker, GitHub Actions, AWS (ECS, RDS, ElastiCache) |
+
+## How a submission is judged
+
+A run can take up to a minute, so the API doesn't make the browser wait for it. It saves the submission, queues a job and answers straight away. A worker does the rest while the browser checks back.
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as API
+    participant Q as Queue
+    participant P as PostgreSQL
+    participant W as Worker
+    participant J as OnlineCompiler
+
+    B->>A: POST /api/submissions
+    A->>P: Save the submission as queued
+    A->>Q: Add a job with its id
+    A-->>B: 202 Accepted, with its id
+    par In the background
+        Q->>W: Next job
+        W->>P: Mark it running
+        W->>J: Run the code against the tests
+        J-->>W: How each test went
+        W->>P: Save the verdict
+    and Every second until judged
+        B->>A: GET /api/submissions/{id}
+        A-->>B: Status, then the verdict
+    end
 ```
 
-## Compile and run the project
+The queue is BullMQ on Valkey, the open-source fork of Redis. [OnlineCompiler](https://onlinecompiler.io) runs the code on its own servers, so users' code never runs on this one.
 
-```bash
-# development
-$ npm run start
+## Design decisions
 
-# watch mode
-$ npm run start:dev
+**The database is the source of truth, not the queue.** Saving a submission and queueing its job can't share a transaction, so a crash or an outage between the two would strand it. Every 30 seconds, a [reconciler](src/modules/submissions/submissions.reconciler.ts) checks submissions stuck for over a minute against the queue and puts back any missing job. A job's id is its submission's id, so adding one twice is harmless.
 
-# production mode
-$ npm run start:prod
-```
+**Rate limits pause the queue.** When OnlineCompiler says to slow down, the [worker](src/modules/submissions/submissions.processor.ts) waits as long as it's told to, and the submission doesn't lose one of its three attempts.
 
-## Run tests
+**Sessions instead of JWTs.** Signing out deletes the session's row, which ends it at once, even for a stolen cookie. The [table](src/modules/auth/migrations/20261215110223_create_users_and_sessions.sql) holds only a hash of each cookie's token, so a leaked copy can't sign anyone in.
 
-```bash
-# unit tests
-$ npm run test
+**Plain SQL, checked by the linter.** Queries are SQL in [postgres.js](https://github.com/porsager/postgres) templates. [SafeQL](https://safeql.dev) checks each one against a migrated database, so a misspelt column or a wrong result type fails CI.
 
-# e2e tests
-$ npm run test:e2e
+**Problems are tested too.** Each problem is [one file](src/modules/problems/bank/problems/two-sum.ts), and its starter code and examples are generated from it. CI runs the JavaScript and Python reference solutions through the judge's own driver, to catch a wrong expected answer before a user does.
 
-# test coverage
-$ npm run test:cov
-```
+**One image serves everything.** The API also serves the built React app, so the whole site has one origin and the session cookie needs no cross-origin setup.
 
 ## Deployment
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+Every merge to `main` goes live once the checks pass, unless it only changes documentation. [GitHub Actions](.github/workflows/ci.yml) builds the image and runs the migrations as a one-off task. AWS then moves traffic to the new version in steps while the old one keeps serving.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## Run it locally
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+You need Node 26 and Docker.
 
 ```bash
-$ npx @nestjs/observe link
+git clone https://github.com/aniketvarma/coding-round.git
+cd coding-round
+npm ci
+npm ci --prefix frontend
+cp .env.example .env
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
+In `.env`, give `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` a value, because the API won't start while they're empty. Any text will do until you want to sign in. Then start the databases and the API:
 
 ```bash
-$ npm install @nestjs/observe
+docker compose up --wait
+npm run db:migrate
+npm run db:seed
+npm run start:dev
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+In a second terminal, start the frontend:
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+```bash
+npm run dev --prefix frontend
+```
 
-## Resources
+The site is at http://localhost:5173, and the API's docs are at http://localhost:3000/api/docs.
 
-Check out a few resources that may come in handy when working with NestJS:
+**To sign in and submit,** create a web application client in the [Google console](https://console.developers.google.com/auth/clients) with `http://localhost:5173/api/auth/google/callback` as an authorized redirect URI. Put its id and secret in `.env`.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+**To judge code for real,** set `CODE_RUNNER=onlinecompiler` in `.env` and add an OnlineCompiler API key as `ONLINECOMPILER_API_KEY`. The default, `fake`, accepts every submission.
 
-## Support
+## Tests and checks
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+| Command | What it checks |
+| --- | --- |
+| `npm test` | The backend's logic, in unit tests |
+| `npm run test:e2e` | The API over HTTP, with PostgreSQL and Valkey in containers |
+| `npm run test:problems` | Every reference solution against its tests; needs `python3` |
+| `npm run lint` | Code rules, and every SQL query against the running database |
+| `npm run typecheck` | Types |
+| `npm test --prefix frontend` | The frontend's logic, in unit tests |
 
-## Stay in touch
+## Where things are
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+| Folder | What's in it |
+| --- | --- |
+| `src/modules/` | `problems`, `submissions` and `auth`. Each owns its routes, rules, SQL and migrations, and the rest of the app uses it only through its `index.ts`. |
+| `src/platform/` | What the modules share: settings, the database and queue connections, the health check |
+| `frontend/` | The React app |
+| `test/` | End-to-end tests |
+| `deploy/` | Production settings, without the secrets |

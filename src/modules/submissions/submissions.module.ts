@@ -7,7 +7,7 @@ import { SubmissionsService } from './submissions.service.js';
 import { BullModule } from '@nestjs/bullmq';
 import { SUBMISSIONS_QUEUE } from './submissions.queue.js';
 import { SubmissionsProcessor } from './submissions.processor.js';
-import { SubmissionsRelay } from './submissions.relay.js';
+import { SubmissionsReconciler } from './submissions.reconciler.js';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../../platform/config/env.schema.js';
 import { FakeCodeRunner } from './code-runner/fake-code-runner.js';
@@ -37,7 +37,7 @@ import { OnlineCompilerRunner } from './code-runner/online-compiler-runner.js';
     SubmissionsService,
     SubmissionsRepository,
     SubmissionsProcessor,
-    SubmissionsRelay,
+    SubmissionsReconciler,
     {
       provide: CODE_RUNNER,
       inject: [ConfigService],

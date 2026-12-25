@@ -7,8 +7,8 @@ import { isFinished } from '../../lib/verdict';
 
 const POLL_EVERY_MS = 1000;
 
-// The backend's relay puts a lost judge job back within about 90 seconds. Past that, stop asking every
-// second and let the person check again when they choose.
+// The backend's reconciler puts a lost judge job back within about 90 seconds. Past that, stop asking
+// every second and let the person check again when they choose.
 const GIVE_UP_AFTER_MS = 2 * 60 * 1000;
 
 // Everything the result panel can show, one case at a time.
