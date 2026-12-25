@@ -131,7 +131,7 @@ export class SubmissionsRepository {
     `;
   }
 
-  // Unfinished rows nothing has touched for a while; the relay asks BullMQ what became of their jobs.
+  // Unfinished rows nothing has touched for a while; the reconciler asks BullMQ what became of their jobs.
   // Oldest first, so after an outage the submissions that have waited longest recover first.
   async findStuck(
     stuckAfterSeconds: number,

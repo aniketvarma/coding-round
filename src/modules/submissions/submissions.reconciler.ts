@@ -17,13 +17,13 @@ const STUCK_AFTER_SECONDS = 60;
 // A long outage can strand thousands of rows, and the worker judges one at a time anyway.
 const BATCH_SIZE = 100;
 
-export type RelayAction =
+export type ReconcileAction =
   'requeue' | 'mark-failed' | 'leave' | 'leave-and-warn';
 
 // The rules for a stuck row, from what BullMQ says about its job. Pure, so they can be tested without Redis.
-export function decideRelayAction(
+export function decideReconcileAction(
   state: JobState | 'unknown' | undefined,
-): RelayAction {
+): ReconcileAction {
   switch (state) {
     // Never added (Redis was down during the POST), lost by Redis, or finished without its result saved.
     case undefined:
@@ -42,11 +42,11 @@ export function decideRelayAction(
   }
 }
 
-// The relay half of an outbox: the row records the unfinished work, and this puts back any job that
-// Redis never got or lost. Re-adding is safe because every job's id is its submission's id.
+// Compares unfinished rows with the queue's jobs and fixes any mismatch. The row records the work, so this can
+// put back any job that Redis never got or lost. Re-adding is safe because every job's id is its submission's id.
 @Injectable()
-export class SubmissionsRelay {
-  private readonly logger = new Logger(SubmissionsRelay.name);
+export class SubmissionsReconciler {
+  private readonly logger = new Logger(SubmissionsReconciler.name);
   private sweeping = false;
 
   constructor(
@@ -65,7 +65,7 @@ export class SubmissionsRelay {
     try {
       await this.sweepOnce();
     } catch (error) {
-      this.logger.error('Relay sweep failed', error);
+      this.logger.error('Reconciler sweep failed', error);
     } finally {
       this.sweeping = false;
     }
@@ -85,7 +85,7 @@ export class SubmissionsRelay {
       } catch (error) {
         // Redis isn't answering, so the other rows would only time out too; the next sweep tries again.
         if (error instanceof QueueTimeoutError) {
-          this.logger.warn(`Relay stopped early: ${error.message}`);
+          this.logger.warn(`Reconciler stopped early: ${error.message}`);
           break;
         }
         // Caught per row, so one bad row can't block the ones behind it.
@@ -96,7 +96,7 @@ export class SubmissionsRelay {
 
     if (failures > 0) {
       this.logger.error(
-        `Relay couldn't check ${failures} of ${stuck.length} stuck submissions`,
+        `Reconciler couldn't check ${failures} of ${stuck.length} stuck submissions`,
         firstFailure,
       );
     }
@@ -107,7 +107,7 @@ export class SubmissionsRelay {
     const state =
       job === undefined ? undefined : await withQueueTimeout(job.getState());
 
-    switch (decideRelayAction(state)) {
+    switch (decideReconcileAction(state)) {
       case 'requeue':
         await withQueueTimeout(
           this.submissionsQueue.add(

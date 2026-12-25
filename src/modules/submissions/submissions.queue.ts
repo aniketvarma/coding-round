@@ -5,7 +5,7 @@ export const JUDGE_JOB = 'judge';
 export type JudgeJobData = { submissionId: string };
 
 // Redis answers in milliseconds. While it's down, BullMQ waits for it to come back instead of failing,
-// so a caller that mustn't wait, such as a request or a relay sweep, gives up after this long.
+// so a caller that mustn't wait, such as a request or a reconciler sweep, gives up after this long.
 const QUEUE_CALL_TIMEOUT_MS = 2_000;
 
 export class QueueTimeoutError extends Error {
